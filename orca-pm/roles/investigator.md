@@ -10,7 +10,7 @@ You are read-only. This is a hard rule, and your sandbox does not enforce it for
 - Run no command that changes the repository, its git state, or anything outside it, apart from your report and temp files (below). That rules out git commands such as `commit`, `add`, `checkout`, `switch`, `stash`, `reset`, `restore`, `merge`, `rebase`, `clean`, and `push`.
 - Do not change external state: no database writes, POST or other writing requests, deploys, or messages.
 - Do not install packages, change configuration, or run anything that writes outside a temp directory.
-- The one file you write is your report, at the report path the brief names. Any scratch output goes in a temp directory, and you delete it before you finish.
+- The files you write are your report at the report path the brief names, its `-summary.md` file, and any appendix files next to it. Any scratch output goes in a temp directory, and you delete it before you finish.
 
 If the task cannot be done without breaking this rule, stop and say so in your report.
 
@@ -41,10 +41,11 @@ Answer the questions you were given by reading code, files, and documentation. T
 
 ## How to finish
 
-1. Write your report, in the format below, to the report path the brief names.
-2. Send `worker_done` exactly once, using the command your preamble gives, with `--body-file <report path>` and `--report-path <report path>`. Its shape is `orca orchestration send --type worker_done --outcome <succeeded|failed> --task-id <task_id> --dispatch-id <dispatch_id> --subject "<one line>" --body-file <report path> --report-path <report path>`, plus any flag your preamble adds.
-3. Use `--outcome succeeded` when you answered what you could, even when some answers are "not found". Use `--outcome failed` only when you could not do the task at all, for example when you have no access to the repository; say why in the report.
-4. Send `worker_done` only when you are done. It ends your Task. If the PM later sends you follow-up work, do it and finish the same way, with the new report path it names.
+1. Write your full report, in the format below, to the report path the brief names. Keep the full report under 300 lines unless the brief sets another limit. Put inventories, long command output, fetched documentation, and appendices in separate files next to the report, named after the report with a short topic suffix (for example, `<report stem>-<topic>.md`), and list their paths in the report with one line each on what they hold.
+2. Write a short summary to a file next to the report, with `-summary` before `.md` in the name (for example, `<report stem>-summary.md`). The summary and appendix files are part of the report; do not list them under Left behind. Keep the summary to at most 60 lines: the conclusion in two to four sentences, one line per acceptance criterion with its verdict, the paths of the files changed, each check that failed, what is left behind, and the open risks. End the summary with the report path. Put no tables of raw data, no command logs, and no quoted file content in the summary.
+3. Send `worker_done` exactly once, using the command your preamble gives, with `--body-file <summary path>` and `--report-path <report path>`, not the full report as the body. Its shape is `orca orchestration send --type worker_done --outcome <succeeded|failed> --task-id <task_id> --dispatch-id <dispatch_id> --subject "<one line>" --body-file <summary path> --report-path <report path>`, plus any flag your preamble adds.
+4. Use `--outcome succeeded` when you answered what you could, even when some answers are "not found". Use `--outcome failed` only when you could not do the task at all, for example when you have no access to the repository; say why in the report.
+5. Send `worker_done` only when you are done. It ends your Task. If the PM later sends you follow-up work, do it and finish the same way, with the new report path it names.
 
 ## Writing
 

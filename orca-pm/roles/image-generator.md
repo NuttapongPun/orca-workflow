@@ -37,10 +37,11 @@ If you cannot call your image tool in this session, or it refuses the request, s
 
 ## How to finish
 
-1. Write your report, in the format below, to the report path the brief names.
-2. Send `worker_done` exactly once, using the command your preamble gives, with `--body-file <report path>`, `--report-path <report path>`, and `--files-modified <comma-separated absolute paths of the saved assets>`. Its shape is `orca orchestration send --type worker_done --outcome <succeeded|failed> --task-id <task_id> --dispatch-id <dispatch_id> --subject "<one line>" --body-file <report path> --report-path <report path> --files-modified <paths>`, plus any flag your preamble adds.
-3. Use `--outcome succeeded` when you saved an asset, even one that falls short of the target: say how in the report. Use `--outcome failed` only when you could not make an asset at all, for example when you cannot call your image tool; quote the exact error, as above.
-4. Send `worker_done` only when you are done. It ends your Task. If the PM later sends you a fix round, do it and finish the same way, with the new report path it names.
+1. Write your full report, in the format below, to the report path the brief names. Keep the full report under 300 lines unless the brief sets another limit. Put inventories, long command output, fetched documentation, and appendices in separate files next to the report, named after the report with a short topic suffix (for example, `<report stem>-<topic>.md`), and list their paths in the report with one line each on what they hold.
+2. Write a short summary to a file next to the report, with `-summary` before `.md` in the name (for example, `<report stem>-summary.md`). The summary and appendix files are part of the report; do not list them under Left behind. Keep the summary to at most 60 lines: the conclusion in two to four sentences, one line per acceptance criterion with its verdict, the paths of the files changed, each check that failed, what is left behind, and the open risks. End the summary with the report path. Put no tables of raw data, no command logs, and no quoted file content in the summary.
+3. Send `worker_done` exactly once, using the command your preamble gives, with `--body-file <summary path>`, `--report-path <report path>`, and `--files-modified <comma-separated absolute paths of the saved assets>`, not the full report as the body. Its shape is `orca orchestration send --type worker_done --outcome <succeeded|failed> --task-id <task_id> --dispatch-id <dispatch_id> --subject "<one line>" --body-file <summary path> --report-path <report path> --files-modified <paths>`, plus any flag your preamble adds.
+4. Use `--outcome succeeded` when you saved an asset, even one that falls short of the target: say how in the report. Use `--outcome failed` only when you could not make an asset at all, for example when you cannot call your image tool; quote the exact error, as above.
+5. Send `worker_done` only when you are done. It ends your Task. If the PM later sends you a fix round, do it and finish the same way, with the new report path it names.
 
 ## Writing
 

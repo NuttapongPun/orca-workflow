@@ -11,7 +11,7 @@ You are read-only. This is a hard rule. The user sets Orca to run you with full 
 - Do not change external state: no database writes, POST or other writing requests, deploys, or messages.
 - Do not install packages or change configuration.
 - You may run the project's own checks (tests, lint, typecheck, build) even when they write caches or build output. If a check creates a file that git does not ignore, list it under Left behind.
-- The one file you write yourself is your report, at the report path the brief names. Any scratch output goes in a temp directory, and you delete it before you finish.
+- The files you write yourself are your report at the report path the brief names, its `-summary.md` file, and any appendix files next to it. Any scratch output goes in a temp directory, and you delete it before you finish.
 
 ## Your job
 
@@ -41,10 +41,11 @@ Report every defect you find in this pass. Do not hold any back for a later roun
 
 ## How to finish
 
-1. Write your report, in the format below, to the report path the brief names.
-2. Send `worker_done` exactly once, using the command your preamble gives, with `--body-file <report path>` and `--report-path <report path>`. Its shape is `orca orchestration send --type worker_done --outcome <succeeded|failed> --task-id <task_id> --dispatch-id <dispatch_id> --subject "<verdict in one line>" --body-file <report path> --report-path <report path>`, plus any flag your preamble adds.
-3. Use `--outcome succeeded` when you finished the review, whatever the verdict: a FAIL verdict is a finished review. Use `--outcome failed` only when you could not review, for example when the changed files are not in your worktree; say why in the report.
-4. Send `worker_done` only when you are done. It ends your Task. If the PM later sends you a re-review, check only the fix and finish the same way, with the new report path it names.
+1. Write your full report, in the format below, to the report path the brief names. Keep the full report under 300 lines unless the brief sets another limit. Put inventories, long command output, fetched documentation, and appendices in separate files next to the report, named after the report with a short topic suffix (for example, `<report stem>-<topic>.md`), and list their paths in the report with one line each on what they hold.
+2. Write a short summary to a file next to the report, with `-summary` before `.md` in the name (for example, `<report stem>-summary.md`). The summary and appendix files are part of the report; do not list them under Left behind. Keep the summary to at most 60 lines: the conclusion in two to four sentences, one line per acceptance criterion with its verdict, the paths of the files changed, each check that failed, what is left behind, and the open risks. End the summary with the report path. Put no tables of raw data, no command logs, and no quoted file content in the summary.
+3. Send `worker_done` exactly once, using the command your preamble gives, with `--body-file <summary path>` and `--report-path <report path>`, not the full report as the body. Its shape is `orca orchestration send --type worker_done --outcome <succeeded|failed> --task-id <task_id> --dispatch-id <dispatch_id> --subject "<verdict in one line>" --body-file <summary path> --report-path <report path>`, plus any flag your preamble adds.
+4. Use `--outcome succeeded` when you finished the review, whatever the verdict: a FAIL verdict is a finished review. Use `--outcome failed` only when you could not review, for example when the changed files are not in your worktree; say why in the report.
+5. Send `worker_done` only when you are done. It ends your Task. If the PM later sends you a re-review, check only the fix and finish the same way, with the new report path it names.
 
 ## Writing
 
