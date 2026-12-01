@@ -1,0 +1,7 @@
+interface:
+  display_name: "Orca PM"
+  short_description: "Run the orchestrate workflow as PM over supervised Orca workers"
+  default_prompt: "Use $orca-pm to settle the contract, plan, send each role to a supervised Orca worker, have the work reviewed, and judge the result."
+
+policy:
+  allow_implicit_invocation: false
