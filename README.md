@@ -68,7 +68,7 @@ Edit the role's row in `orca-pm/models.md`, following its selection rule. The PM
 
 The smoke test proved an `agy` worker and a Codex worker started with `--spec-file`, each sent `worker_done` with outcome `succeeded`, and the PM woke on its own. These parts have not run yet:
 
-- `--model` and `--effort` on `worker-start`, including whether Orca accepts the new model ids in `models.md` for the Reviewer, Investigator (primary and fallback), Image generator fallback, Easy worker, and Hard worker rows
+- `--model` and `--effort` on `worker-start`, including whether Orca accepts the new model ids in `models.md` for the Reviewer, Investigator (primary and fallback), Image generator fallback, Easy worker, and Hard worker rows, and the Reviewer, Easy worker, and Hard worker fallbacks
 - a short summary in `--body-file` paired with `--report-path` on `worker_done`
 - recovery reads after compaction: `inbox` with `--terminal run:<run_id>`, `--limit`, and `--full` (including whether the full inbox read prints the report path), and `task-list` with `--status` and `--full`
 - a reviewer sharing the implementer's worktree with `--worktree current`
@@ -81,6 +81,7 @@ The smoke test proved an `agy` worker and a Codex worker started with `--spec-fi
 - a cross-agent fallback retry with `worker-start --retry-of` passing a different `--agent` from the failed attempt
 - the usage or rate limit fallback condition, and starting every later Task for that role on its fallback for the rest of the Run
 - a fallback retry after an `escalation` with `stopReason` `exited`
+- the failure signal the Antigravity agent gives on a usage or rate limit, which no file records and which the Easy worker and Hard worker fallbacks depend on
 - dependents of a replaced failed Task: creating them again with the new Task's id in `--deps`, and cancelling the old ones with `task-update --status failed --result cancelled`
 - whether a Claude worker runs without permission prompts under the full-access setting, including writing its report under `$TMPDIR`
 - starting a PM session from the phone
