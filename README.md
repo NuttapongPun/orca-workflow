@@ -86,8 +86,6 @@ The smoke test proved an `agy` worker and a Codex worker started with `--spec-fi
 - whether a Claude worker runs without permission prompts under the full-access setting, including writing its report under `$TMPDIR`
 - starting a PM session from the phone
 - the runtime check: that `orca status --json` reports `caller.orcaSessionId` for the PM session
-- the thread-naming section as written in the investigator and image generator role specs (the method ran in an investigator session, but the final wording and the image generator session have not)
-- whether the ChatGPT desktop app shows the new thread name
 
 ## Known limits and risks
 
