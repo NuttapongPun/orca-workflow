@@ -69,6 +69,7 @@ Edit the role's row in `orca-pm/models.md`, following its selection rule. The PM
 The smoke test proved an `agy` worker and a Codex worker started with `--spec-file`, each sent `worker_done` with outcome `succeeded`, and the PM woke on its own. These parts have not run yet:
 
 - `--model` and `--effort` on `worker-start`, including whether Orca accepts the new model ids in `models.md` for the Reviewer, Investigator (primary and fallback), Image generator fallback, Easy worker, and Hard worker rows, and the Reviewer, Easy worker, and Hard worker fallbacks
+- starting an Orca worker on the new Investigator, Easy worker, or Hard worker rows, or on their fallbacks; the account's access to the two new Codex models is unproven
 - a short summary in `--body-file` paired with `--report-path` on `worker_done`
 - recovery reads after compaction: `inbox` with `--terminal run:<run_id>`, `--limit`, and `--full` (including whether the full inbox read prints the report path), and `task-list` with `--status` and `--full`
 - a reviewer sharing the implementer's worktree with `--worktree current`
@@ -81,7 +82,7 @@ The smoke test proved an `agy` worker and a Codex worker started with `--spec-fi
 - a cross-agent fallback retry with `worker-start --retry-of` passing a different `--agent` from the failed attempt
 - the usage or rate limit fallback condition, and starting every later Task for that role on its fallback for the rest of the Run
 - a fallback retry after an `escalation` with `stopReason` `exited`
-- the failure signal the Antigravity agent gives on a usage or rate limit, which no file records and which the Easy worker and Hard worker fallbacks depend on
+- the failure signal the Antigravity agent gives on a usage or rate limit, which no file records and which the Investigator fallback depends on
 - dependents of a replaced failed Task: creating them again with the new Task's id in `--deps`, and cancelling the old ones with `task-update --status failed --result cancelled`
 - whether a Claude worker runs without permission prompts under the full-access setting, including writing its report under `$TMPDIR`
 - starting a PM session from the phone
@@ -94,7 +95,7 @@ The smoke test proved an `agy` worker and a Codex worker started with `--spec-fi
 - The investigator may browse the web, so a page it reads can try to inject instructions.
 - Every worker writes its report to a run directory under `$TMPDIR`, outside the project. A worker whose agent cannot write there cannot send its report as a file.
 - Orca issue [#47103](https://github.com/stablyai/orca/issues/47103), "[Bug]: Antigravity Chat still drops post-background-command replies and leaves spinner stuck "Working" on agy 1.5.9 (Orca 1.4.269, after #44578)", is open: Antigravity in Chat mode can drop replies after background commands. In the smoke test the Antigravity worker ran in Chat mode and succeeded. If replies go missing, set Antigravity's Chat | CLI choice in Orca to CLI, so its workers start on the `terminal` surface. `worker-start` has no `--surface` flag and follows that setting.
-- The hard and easy workers run `agy` under Orca. The `generate-image` skill records this rule: "Do not run `agy` (the Google Antigravity CLI) even if it is installed, because Google does not support other coding agents wrapping `agy` on consumer plans, and doing so can get the account suspended." Orca driving `agy` may count as such wrapping.
+- The investigator, and the easy and hard worker fallbacks, run `agy` under Orca. The `generate-image` skill records this rule: "Do not run `agy` (the Google Antigravity CLI) even if it is installed, because Google does not support other coding agents wrapping `agy` on consumer plans, and doing so can get the account suspended." Orca driving `agy` may count as such wrapping.
 
 ## Credits
 
