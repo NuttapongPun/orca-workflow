@@ -2,7 +2,7 @@
 
 `orca-pm` is the [`orchestrate`](https://github.com/NuttapongPun/orchestration-workflow) workflow ported to [Orca](https://github.com/stablyai/orca). A Claude chat session that you start inside the Orca desktop app acts as the **PM**. It settles the request with you, plans, and sends every role to a supervised Orca worker through `orca orchestration`: one Run per job, one Task per task, a `worker-start` per Task, and a `worker_done` summary from each worker that wakes the PM while its full report stays in a file. It never edits files itself, and it uses no Claude Code subagents.
 
-The rules are the same as in `orchestrate`: numbered questions with defaults up front, routing by tier, the plan gate, dependency waves, self-contained briefs, one review at the end, at most three fix rounds, a cleanup pass, and one final report that ends in "ready for you" or "blocked on you".
+The rules are the same as in `orchestrate`: numbered questions with defaults up front, routing by tier, the plan gate, dependency waves, self-contained briefs, one review at the end, at most three fix rounds, a cleanup pass, and one final report that opens with either "ready for you" or "blocked on you".
 
 | Role | Spec | What it does |
 |---|---|---|
