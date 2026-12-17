@@ -54,7 +54,7 @@ Run the first line from the repository root. To install a fixed copy instead of 
 5. Workers appear as their own Orca sessions. The PM ends its turn after it starts workers and wakes when a worker reports.
 6. Read the final report in the same chat.
 
-The PM runs as a Claude chat session in Orca. A Claude session started outside Orca has no Orca identity to own a Run or to be woken, so the PM stops at once with "blocked on runtime binding". A Claude session started inside Orca in CLI mode (a terminal tab) also failed this check; see "Known limits and risks".
+The PM runs as a Claude chat session in Orca. It checks that `orca status --json` reports `ok: true` and `result.app.running: true`, then checks that `orca orchestration run-current --json` reports `ok: true`. A `runId` of `null` is fine. If either check fails, the PM stops with "blocked on runtime binding". The error code `no_active_sender_terminal` means the session has no Orca identity.
 
 **From the phone:** open the paired Orca app, open the PM's chat, and use it the same way: answer questions, approve the plan, and read the report. Answer worker permission prompts there when the PM tells you a worker is waiting. Starting the PM session from the phone, as in step 2, has not been tested yet (see "Not yet tested").
 
@@ -86,11 +86,13 @@ The smoke test proved an `agy` worker and a Codex worker started with `--spec-fi
 - dependents of a replaced failed Task: creating them again with the new Task's id in `--deps`, and cancelling the old ones with `task-update --status failed --result cancelled`
 - whether a Claude worker runs without permission prompts under the full-access setting, including writing its report under `$TMPDIR`
 - starting a PM session from the phone
-- the runtime check: that `orca status --json` reports `caller.orcaSessionId` for the PM session
+- the new runtime check in a Claude session started outside Orca. The live check ran in a Claude chat session inside Orca, and removing `ORCA_AGENT_SESSION_ID` simulated the outside case.
+- the new runtime check in a Claude session started in Orca's CLI mode (a terminal tab).
 
 ## Known limits and risks
 
 - On 2026-12-01, a Claude session started in the Orca app in CLI mode, a terminal tab, had no `caller` in `orca status --json`, so the skill stopped at its binding check. We have not investigated the cause.
+- On 2026-12-17, a Claude chat session Orca started also had no `caller` in `orca status --json`. The skill now uses `orca orchestration run-current --json` to check for an Orca identity.
 - The investigator and reviewer have full access and stay read-only only because their specs say so. A prompt-injected model can ignore that.
 - The investigator may browse the web, so a page it reads can try to inject instructions.
 - Every worker writes its report to a run directory under `$TMPDIR`, outside the project. A worker whose agent cannot write there cannot send its report as a file.

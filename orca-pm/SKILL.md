@@ -34,10 +34,12 @@ Do these steps in order before anything else. If one fails, stop and report **bl
 2. Check that this session runs inside Orca. Run this filtered status check:
 
    ```sh
-   orca status --json | python3 -c 'import json,sys; d=json.load(sys.stdin); r=d.get("result") or {}; print(json.dumps({"ok":d.get("ok"),"running":(r.get("app") or {}).get("running"),"caller":r.get("caller"),"error":d.get("error")}))'
+   orca status --json | python3 -c 'import json,sys; d=json.load(sys.stdin); r=d.get("result") or {}; print(json.dumps({"ok":d.get("ok"),"running":(r.get("app") or {}).get("running"),"error":d.get("error")}))'
    ```
 
-   It must report `ok: true`, `running: true` (from `result.app.running`), and a `caller` object with an `orcaSessionId`; Orca omits `caller` for a session it did not start. Run unfiltered `orca status --json` only when the filtered output shows an error you cannot read. A session started outside Orca has no Orca identity, so it cannot own a Run or be woken. Tell the commander to open Orca, pick the project, start a Claude chat session there, and type `/orca-pm` again.
+   It must report `ok: true` and `running: true` (from `result.app.running`). Run unfiltered `orca status --json` only when the filtered output shows an error you cannot read.
+
+   Run `orca orchestration run-current --json`. It must report `ok: true`. A `runId` of `null` is fine because no Run exists yet. The error code `no_active_sender_terminal` means the session has no Orca identity. If you get that error, tell the commander to open Orca, pick the project, start a Claude chat session there, and type `/orca-pm` again.
 3. Check that the project is a git repository with at least one commit: `git rev-parse --verify HEAD`.
 4. Read `models.md`. Run `orca agent installed --json` and confirm it lists every agent id the table needs, fallback cells included. A missing one is **blocked on worker availability**.
 5. Make a run directory and its three folders, and note the absolute path it prints:
