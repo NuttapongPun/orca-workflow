@@ -56,27 +56,27 @@ Orca issue [#47103](https://github.com/stablyai/orca/issues/47103), "[Bug]: Anti
 
 ## Not yet tested
 
-The smoke test proved an `agy` worker and a Codex worker started with `--spec-file`, each sent `worker_done` with outcome `succeeded`, and the PM woke on its own. These paths still need live tests.
+The smoke test proved an `agy` worker and a Codex worker started with `--spec-file`, each sent `worker_done` with outcome `succeeded`, and the PM woke on its own. This list records what has not run against a live Orca and is not a task list.
 
 - The rule to give one summary per batch of workers has not run against a live Orca.
-- Test `--model` and `--effort` on `worker-start`, including whether Orca accepts the new model ids in `models.md` for the Reviewer, Investigator (primary and fallback), Image generator fallback, Easy worker, and Hard worker rows, and the Reviewer, Easy worker, and Hard worker fallbacks.
-- Test starting an Orca worker on the new Investigator, Easy worker, or Hard worker rows, or on their fallbacks. The account's access to the two new Codex models is unproven.
-- Test starting a live Orca worker on the new Easy worker fallback.
-- Test a short summary in `--body-file` paired with `--report-path` on `worker_done`.
-- Test recovery reads after compaction. Use `inbox` with `--terminal run:<run_id>`, `--limit`, and `--full` (including whether the full inbox read prints the report path), and `task-list` with `--status` and `--full`.
-- Test a reviewer sharing the implementer's worktree with `--worktree current`.
-- Test Task dependencies with `task-create --deps`.
-- Test a fix round sent with `send --to dispatch:<id>` to a worker that already finished.
-- Test image generation by a supervised Codex worker.
-- Test worker sessions showing on the phone.
-- Test whether the image generator's model in `models.md` can call the Codex image tool.
-- Test a fallback retry with `worker-start --retry-of` on an attempt whose worker reported `failed`. The guide implies Orca accepts it, since a `failed` report fails the Task and `--retry-of` takes a failed Task.
-- Test a cross-agent fallback retry with `worker-start --retry-of` passing a different `--agent` from the failed attempt.
-- Test the usage or rate limit fallback condition and start every later Task for that role on its fallback for the rest of the Run.
-- Test a fallback retry after an `escalation` with `stopReason` `exited`.
-- Test the failure signal the Antigravity agent gives on a usage or rate limit, which no file records and which the Investigator fallback depends on.
-- Test dependents of a replaced failed Task. Create them again with the new Task's id in `--deps` and cancel the old ones with `task-update --status failed --result cancelled`.
-- Test whether a Claude worker runs without permission prompts under the full-access setting, including writing its report under `$TMPDIR`.
-- Test starting a PM session from the phone.
-- Test the new runtime check in a Claude session started outside Orca. The live check ran in a Claude chat session inside Orca, and removing `ORCA_AGENT_SESSION_ID` simulated the outside case.
-- Test the new runtime check in a Claude session started in Orca's CLI mode (a terminal tab).
+- We have not tested `--model` and `--effort` on `worker-start`, including whether Orca accepts the new model ids in `models.md` for the Reviewer, Investigator (primary and fallback), Image generator fallback, Easy worker, and Hard worker rows, and the Reviewer, Easy worker, and Hard worker fallbacks.
+- We have not tested starting an Orca worker on the new Investigator, Easy worker, or Hard worker rows, or on their fallbacks. The account's access to the two new Codex models is unproven.
+- We have not tested starting a live Orca worker on the new Easy worker fallback.
+- We have not tested a short summary in `--body-file` paired with `--report-path` on `worker_done`.
+- We have not tested recovery reads after compaction. These include `inbox` with `--terminal run:<run_id>`, `--limit`, and `--full`, and `task-list` with `--status` and `--full`. We do not know whether the full inbox read prints the report path.
+- We have not tested a reviewer sharing the implementer's worktree with `--worktree current`.
+- We have not tested Task dependencies with `task-create --deps`.
+- We have not tested a fix round sent with `send --to dispatch:<id>` to a worker that already finished.
+- We have not tested image generation by a supervised Codex worker.
+- We have not tested worker sessions showing on the phone.
+- We have not tested whether the image generator's model in `models.md` can call the Codex image tool.
+- We have not tested a fallback retry with `worker-start --retry-of` on an attempt whose worker reported `failed`. The guide implies Orca accepts it, since a `failed` report fails the Task and `--retry-of` takes a failed Task.
+- We have not tested a cross-agent fallback retry with `worker-start --retry-of` passing a different `--agent` from the failed attempt.
+- We have not tested whether a usage or rate limit triggers the fallback. We also have not tested whether the PM starts every later Task for that role on its fallback for the rest of the Run.
+- We have not tested a fallback retry after an `escalation` with `stopReason` `exited`.
+- We have not tested the failure signal the Antigravity agent gives on a usage or rate limit, which no file records and which the Investigator fallback depends on.
+- We have not tested how the PM handles dependents of a replaced failed Task. This includes creating them again with the new Task's id in `--deps`, and cancelling the old ones with `task-update --status failed --result cancelled`.
+- We have not tested whether a Claude worker runs without permission prompts under the full-access setting, including writing its report under `$TMPDIR`.
+- We have not tested starting a PM session from the phone.
+- We have not tested the new runtime check in a Claude session started outside Orca. The live check ran in a Claude chat session inside Orca, and removing `ORCA_AGENT_SESSION_ID` simulated the outside case.
+- We have not tested the new runtime check in a Claude session started in Orca's CLI mode (a terminal tab).
