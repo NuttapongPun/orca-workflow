@@ -68,6 +68,7 @@ Edit the role's row in `orca-pm/models.md`, following its selection rule. The PM
 
 The smoke test proved an `agy` worker and a Codex worker started with `--spec-file`, each sent `worker_done` with outcome `succeeded`, and the PM woke on its own. These parts have not run yet:
 
+- The rule to give one summary per batch of workers has not run against a live Orca.
 - `--model` and `--effort` on `worker-start`, including whether Orca accepts the new model ids in `models.md` for the Reviewer, Investigator (primary and fallback), Image generator fallback, Easy worker, and Hard worker rows, and the Reviewer, Easy worker, and Hard worker fallbacks
 - starting an Orca worker on the new Investigator, Easy worker, or Hard worker rows, or on their fallbacks; the account's access to the two new Codex models is unproven
 - a short summary in `--body-file` paired with `--report-path` on `worker_done`
