@@ -71,6 +71,7 @@ The smoke test proved an `agy` worker and a Codex worker started with `--spec-fi
 - The rule to give one summary per batch of workers has not run against a live Orca.
 - `--model` and `--effort` on `worker-start`, including whether Orca accepts the new model ids in `models.md` for the Reviewer, Investigator (primary and fallback), Image generator fallback, Easy worker, and Hard worker rows, and the Reviewer, Easy worker, and Hard worker fallbacks
 - starting an Orca worker on the new Investigator, Easy worker, or Hard worker rows, or on their fallbacks; the account's access to the two new Codex models is unproven
+- starting a live Orca worker on the new Easy worker fallback
 - a short summary in `--body-file` paired with `--report-path` on `worker_done`
 - recovery reads after compaction: `inbox` with `--terminal run:<run_id>`, `--limit`, and `--full` (including whether the full inbox read prints the report path), and `task-list` with `--status` and `--full`
 - a reviewer sharing the implementer's worktree with `--worktree current`

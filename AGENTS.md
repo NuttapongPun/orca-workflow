@@ -18,7 +18,7 @@ Short plain words, active voice, whole sentences, sentence-case headings. ASCII 
 Run these from the repository root. The first two must print nothing. The third must print `ok`.
 
 ```sh
-grep -rniE 'fable|opus|sonnet|haiku|gpt-|gemini|hydrogen|neon|terra|claude-' orca-pm README.md --exclude=models.md
+grep -rniE 'fable|opus|sonnet|haiku|gpt-|gemini|hydrogen|neon|helium|terra|claude-' orca-pm README.md --exclude=models.md
 perl -ne 'print "$ARGV:$.: $_" if /[^\x00-\x7F]|-\>|<\-|=\>/; close ARGV if eof' README.md AGENTS.md orca-pm/*.md orca-pm/roles/*.md
 ruby -ryaml -e 'YAML.safe_load(File.read("orca-pm/SKILL.md").split(/^---$/)[1]); YAML.safe_load(File.read("orca-pm/agents/openai.yaml")); puts "ok"'
 ```
