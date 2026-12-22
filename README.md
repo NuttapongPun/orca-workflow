@@ -78,8 +78,8 @@ Start the PM on the desktop first. Starting it from the phone is still untested.
 
 ## Change a model
 
-1. Open `orca-pm/models.md`. Its selection rule and figures show how each role balances cost per task, time per task, and performance. The aim is to keep each task from costing more or taking longer than it needs.
-2. Edit only the role's row according to that rule. The PM reads `orca-pm/models.md` before each dispatch.
+1. Read the selection rule and figures in [Model decisions](docs/model-decisions.md).
+2. Edit the role's row in `orca-pm/models.md`, then update its reason in `docs/model-decisions.md`. The PM reads `orca-pm/models.md` before each dispatch.
 3. For the PM itself, choose the model and effort when you start the chat. The PM row only records what to pick.
 
 ## Status

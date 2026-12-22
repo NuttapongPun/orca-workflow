@@ -8,18 +8,18 @@ If a `worker-start` fails, do not rerun it. Read `failedStage` from the receipt 
 
 ## Fallback retry
 
-Use a row's fallback from `models.md` when a start fails, a `worker_done` reports outcome `failed`, or an `escalation` arrives with `stopReason` `exited`, and the failure matches the condition the row's fallback cell names. A usage or rate limit condition shows up when the start error, report, or worker output names a usage or rate limit.
+Follow the Model rule in section 4 of `SKILL.md` to decide when a fallback applies.
 
 - A `worker_done` with outcome `failed` whose report gives the fallback condition gets no fix round: the same worker fails the same way again.
 - An `escalation` with `stopReason` `exited` means the worker exited without `worker_done`, and Orca has failed that Dispatch. Read its output with `orca orchestration worker-read --dispatch <dispatch_id>`. If the output matches the fallback condition, run the fallback retry below; otherwise handle it under the normal `escalation` rules in `SKILL.md`.
 
-In all three cases, start a new attempt on the same Task with `--retry-of <dispatch_id>`, passing the agent named in the fallback cell (or the row's agent when the fallback cell names none), the fallback model, and the fallback effort (omit `--effort` when effort is set by the model name):
+Whether the start failed, the worker reported `failed`, or the worker exited, start a new attempt on the same Task with `--retry-of <dispatch_id>`, passing the agent named in the fallback cell (or the row's agent when the fallback cell names none), the fallback model, and the fallback effort (omit `--effort` when effort is set by the model name):
 
 ```sh
 orca orchestration worker-start --environment local --task <task_id> --retry-of <dispatch_id> --worktree <same placement> --agent <fallback agent> --model <fallback model> --effort <fallback effort>
 ```
 
-The retry reuses the Task's spec, so it overwrites the report, the summary file, and the appendix files at the same paths; only the failed attempt's summary stays in the earlier `worker_done`. For a row whose fallback condition is a usage limit, after the first usage or rate limit failure for that role in a Run, start every later Task for that role on its fallback for the rest of the Run, and say so in the final report. If the row has no fallback, or the fallback attempt also fails to start, reports `failed`, or exits for that reason, stop and report **blocked on model availability**.
+The retry reuses the Task's spec, so it overwrites the report, the summary file, and the appendix files at the same paths; only the failed attempt's summary stays in the earlier `worker_done`. See the Model rule in section 4 of `SKILL.md` for when to keep using the fallback or stop.
 
 ## Refused send
 

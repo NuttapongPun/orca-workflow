@@ -4,7 +4,8 @@ This repository holds `orca-pm`, a Claude Code skill that runs the orchestrate w
 
 - All files are hand-written Markdown, plus one YAML file. There is no generator and no build step.
 - `orca-pm/` is installed on this machine by symlink, so an edit there changes the live skill at once.
-- `orca-pm/models.md` is the only file that names a model. Put no model name in `SKILL.md`, the role specs, or `README.md`.
+- Skill files hold only what an agent needs to run the skill. Keep reasons and decision history outside `orca-pm/`.
+- `orca-pm/models.md` is the only file in the skill that names a model. Keep the reasons in `docs/model-decisions.md` and update a row's reason there when you change the row. Put no model name in `SKILL.md`, the role specs, or `README.md`.
 - Every `orca` command and flag in any file must appear in `orca skills get orchestration --full` or in that command's `--help`. Check before you cite one. Do not invent flags.
 - Do not start an Orca Run, Task, worktree, or worker to test an edit unless the user asks. Add anything you did not run against a live Orca to the [Not yet tested](#not-yet-tested) list in this file.
 - The Codex and Antigravity role specs (investigator, image generator, easy worker, hard worker) must not name tools that only Claude Code has.
@@ -19,7 +20,7 @@ Run these from the repository root. The first two must print nothing. The third 
 
 ```sh
 grep -rniE 'fable|opus|sonnet|haiku|gpt-|gemini|hydrogen|neon|helium|terra|claude-' orca-pm README.md --exclude=models.md
-perl -ne 'print "$ARGV:$.: $_" if /[^\x00-\x7F]|-\>|<\-|=\>/; close ARGV if eof' README.md AGENTS.md orca-pm/*.md orca-pm/roles/*.md
+perl -ne 'print "$ARGV:$.: $_" if /[^\x00-\x7F]|-\>|<\-|=\>/; close ARGV if eof' README.md AGENTS.md docs/*.md orca-pm/*.md orca-pm/roles/*.md
 ruby -ryaml -e 'YAML.safe_load(File.read("orca-pm/SKILL.md").split(/^---$/)[1]); YAML.safe_load(File.read("orca-pm/agents/openai.yaml")); puts "ok"'
 ```
 

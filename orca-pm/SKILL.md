@@ -41,7 +41,7 @@ Do these steps in order before anything else. If one fails, stop and report **bl
 
    Run `orca orchestration run-current --json`. It must report `ok: true`. A `runId` of `null` is fine because no Run exists yet. The error code `no_active_sender_terminal` means the session has no Orca identity. If you get that error, tell the commander to open Orca, pick the project, start a Claude chat session there, and type `/orca-pm` again.
 3. Check that the project is a git repository with at least one commit: `git rev-parse --verify HEAD`.
-4. Read `models.md`. Run `orca agent installed --json` and confirm it lists every agent id the table needs, fallback cells included. A missing one is **blocked on worker availability**.
+4. Read `models.md`. Run `orca agent installed --json` and confirm it lists every agent id the table needs, fallback cells included. Before assigning a role, confirm its row names an agent Orca offers in this session. Do not assume an agent is there because it was there in another session. If an agent is missing, stop and report **blocked on worker availability** without substituting another agent or model.
 5. Make a run directory and its three folders, and note the absolute path it prints:
 
    ```sh
@@ -67,7 +67,7 @@ After the plan passes the gate, or once the first writing wave starts when no ga
 
 ## 2. Inspect the available workers
 
-Section 0 confirmed which agents Orca offers. Before you assign a role, confirm its `models.md` row names one of them. Do not assume an agent is there because it was there in another session. If one is missing, report the gap rather than substituting another agent or model.
+Check agent availability as described in section 0, step 4.
 
 ## 3. Decompose by ownership
 
@@ -89,7 +89,7 @@ Choose the role task by task:
 
 Record a one-sentence rationale for each routing decision.
 
-**Model rule:** read `models.md` before every dispatch, and pass the role's agent, model, and effort (where the row gives one) on every `worker-start`, retries included. Never leave a worker on its agent's default model, and never name a model that `models.md` does not list. Use a row's fallback only under the condition its cell names; a fallback cell may name an agent before the model, and otherwise uses the row's agent. The condition can show up as a start that fails, a worker that reports `failed`, or a worker that exits without reporting (`escalation` with `stopReason` `exited`), including output that names a usage or rate limit; read `recovery.md` before retrying with a fallback. For a row whose fallback condition is a usage limit, after the first usage or rate limit failure for that role in a Run, start every later Task for that role on its fallback for the rest of the Run, and say so in the final report. If the row has no fallback and its model fails to start, or the fallback attempt fails for the same reason, stop and report **blocked on model availability**.
+**Model rule:** read `models.md` before every dispatch, and pass the role's agent, model, and effort (where the row gives one) on every `worker-start`, retries included. Never leave a worker on its agent's default model, and never name a model that `models.md` does not list. Use a row's fallback only under the condition its cell names; a fallback cell may name an agent before the model, and otherwise uses the row's agent. The condition can show up as a start that fails, a worker that reports `failed`, or a worker that exits without reporting (`escalation` with `stopReason` `exited`), when the start error, report, or worker output names the stated error, such as a usage or rate limit or the image generator's tool error. Read `recovery.md` before retrying with a fallback. For a row whose fallback condition is a usage limit, after the first usage or rate limit failure for that role in a Run, start every later Task for that role on its fallback for the rest of the Run, and say so in the final report. A fallback cell of "none" means the role has no fallback. If a row has no fallback and its model fails, stop and report **blocked on model availability**. Stop with the same message if the fallback attempt fails to start, reports `failed`, or exits for the same reason.
 
 ## 5. Build dependency waves
 
@@ -154,7 +154,7 @@ cat "<skill-dir>/roles/<role>.md" "<run-dir>/briefs/<task>.md" > "<run-dir>/spec
 orca orchestration run-create --environment local --objective "<the goal in one line>"
 ```
 
-Create a Task once you can write its full brief, with `--deps` naming every Task that section 5 orders before it, for any of its four reasons: it consumes that Task's output, one of the two writes a file the other reads or writes, both mutate shared external state, or both drive the same stateful tool or session. `--deps` takes a JSON array of Task ids; leave the flag out when there are none:
+Create a Task once you can write its full brief, with `--deps` naming every Task that section 5 orders before it. `--deps` takes a JSON array of Task ids; leave the flag out when there are none:
 
 ```sh
 orca orchestration task-create --environment local --spec-file "<run-dir>/specs/<task>.md" --task-title "<short title>" --deps '["<task_id>"]'
