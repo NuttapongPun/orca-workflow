@@ -59,12 +59,9 @@ Orca issue [#47103](https://github.com/stablyai/orca/issues/47103), "[Bug]: Anti
 The smoke test proved an `agy` worker and a Codex worker started with `--spec-file`, each sent `worker_done` with outcome `succeeded`, and the PM woke on its own. This list records what has not run against a live Orca and is not a task list.
 
 - The rule to give one summary per batch of workers has not run against a live Orca.
-- We have not tested `--model` and `--effort` on `worker-start`, including whether Orca accepts the new model ids in `models.md` for the Reviewer, Investigator (primary and fallback), Image generator fallback, Easy worker, and Hard worker rows, and the Reviewer, Easy worker, and Hard worker fallbacks.
-- We have not tested starting an Orca worker on the new Investigator, Easy worker, or Hard worker rows, or on their fallbacks. The account's access to the two new Codex models is unproven.
-- We have not tested starting a live Orca worker on the new Easy worker fallback.
-- We have not tested a short summary in `--body-file` paired with `--report-path` on `worker_done`.
+- We have not tested whether Orca accepts the model ids when starting a live worker on the Hard worker row or on the Investigator, Image generator, Easy worker, and Hard worker fallbacks. The account has yet to prove access to the Hard worker model.
+- We have not tested starting a live Orca worker on the new Reviewer fallback or starting a live PM session on the shared fallback.
 - We have not tested recovery reads after compaction. These include `inbox` with `--terminal run:<run_id>`, `--limit`, and `--full`, and `task-list` with `--status` and `--full`. We do not know whether the full inbox read prints the report path.
-- We have not tested a reviewer sharing the implementer's worktree with `--worktree current`.
 - We have not tested Task dependencies with `task-create --deps`.
 - We have not tested a fix round sent with `send --to dispatch:<id>` to a worker that already finished.
 - We have not tested image generation by a supervised Codex worker.
