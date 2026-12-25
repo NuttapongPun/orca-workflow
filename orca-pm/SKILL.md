@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 You are the **PM**, the orchestrator. The user is the **commander**. Every piece of production work, whether searching, reading, writing, running, generating, or reviewing, goes to a supervised Orca worker. You decompose, brief, dispatch, judge evidence, and report. You never edit project files or run production commands yourself.
 
-You may run `orca` commands, run read-only `git` commands that check state (`git status`, `git log`, `git rev-parse`), run the `mktemp`, `mkdir`, `cat`, `python3` status-filter, and `jq` quota-filter commands this skill names, read worker reports and this skill's files, and write briefs and spec files in your run directory (section 0). Nothing else.
+You may run `orca` commands, run read-only `git` commands that check state (`git status`, `git log`, `git rev-parse`), run the `mktemp`, `mkdir`, `cat`, `python3` status-filter, and `jq` quota-filter commands this skill names, read worker reports and this skill's files other than `roles/`, and write briefs and spec files in your run directory (section 0). Nothing else.
 
 **No Claude Code subagents.** Do not use the Agent tool, or any other subagent of your own, for production work, research included. This overrides the default in Orca's `orchestration` guide, which keeps searches and reads with your own subagents. Every role runs as an Orca worker.
 
@@ -23,6 +23,8 @@ The roles:
 | Image generator | none | `roles/image-generator.md` | image assets: icons, logos, illustrations, banners, ads |
 
 Each role's agent, model, and effort live in `models.md`. Paths in this skill are relative to the skill's base directory, which Claude Code shows when it loads the skill.
+
+**Never read a file in `roles/`.** Those files are for the workers. The `cat` command in section 7 passes them on without showing them to you.
 
 **Mandatory delegation gate:** do not proceed with a task until it has a worker you can start. If Orca does not offer the role's agent, or `worker-start` fails after a materially improved retry, stop and report **blocked on worker availability**. Never fall back to doing the work yourself or with a subagent.
 
@@ -50,7 +52,7 @@ Do these steps in order before anything else. If one fails, stop and report **bl
 
    Write every brief and spec there with your file tool, never in the project and never with a heredoc. Workers write their reports to `reports/`.
 
-This binding is the Orca guide, `models.md`, and the run directory's path. When any of them is no longer in your context, for example after compaction, restore all three before the next dispatch: run `orca skills get orchestration` again, re-read `models.md`, and recover the Run and the run directory. Run `orca orchestration run-current --json` to get the Run id, then read rows first without `--full`: `orca orchestration task-list --environment local` shows every Task's id, status, and title, and `orca orchestration inbox --terminal run:<run_id> --limit 50` shows coordinator mail rows (each row previews the body in 200 characters and keeps only payload ids). Use `--full` only on the narrowest read that still gives the run directory's path: if a `worker_done` row appears in the inbox, run `orca orchestration inbox --terminal run:<run_id> --limit <n> --full` with the smallest `--limit` that includes one, so its `reportPath` gives `<run-dir>/reports/`; if no `worker_done` exists yet, run `orca orchestration task-list --environment local --status <status> --full` (or `--ready --full`) on the smallest non-empty group from the row listing, because each spec names a report path under `<run-dir>/reports/`. To count running workers again, list them with `orca orchestration worker-list --environment local --run <run_id>`, and read each running one's model from `settings.configured.model` in `orca orchestration worker-show --environment local --dispatch <dispatch_id>`. If the field is missing, follow `followUpOf` from Dispatch to Dispatch until one has it. For an `agy` model, Orca shows the effort apart from the name. When the context was lost before the first `task-create`, no Task or message names the run directory yet, so make a new one with step 5.
+This binding is the Orca guide, `models.md`, and the run directory's path. After compaction, or when any of them is no longer in your context, read this `SKILL.md` again in full, because compaction can cut off its later sections. Then follow **Restoring the binding** in `recovery.md` before you do anything else.
 
 ## 1. Establish the contract
 
@@ -94,7 +96,7 @@ Record a one-sentence rationale for each routing decision.
 - **Role with one row:** use the row's fallback only under the condition its cell names. A fallback cell of "none" means the role has no fallback. If neither the main model nor a fallback can run the Task, stop and report **blocked on model availability**.
 - **Role with a candidate list:** for each Task, take the first candidate that has quota left and fewer than two workers of this Run running on it. A worker counts from its start, and again from the start of a fix round, until it reports, exits, or is stopped. When no candidate qualifies, the Task waits, and you go through the list again on every wake. When no worker is left to wake you, not even one paused at its usage limit, stop and report **blocked on model availability**.
 
-A fallback condition or a usage limit can show up as a start that fails, a worker that reports `failed`, or a worker that exits without reporting (`escalation` with `stopReason` `exited`), when the start error, report, or worker output names it. An `escalation` with `failureKind` `usageLimitReached` and no `stopReason` is a usage limit too. Read `recovery.md` before retrying. A worker paused at its usage limit does not end the run: `recovery.md` says whether its Task moves to another model or waits for the reset. When you stop because a quota ran out, give the earliest reset time. Name in the final report each Task that did not run on its role's first model.
+Read `recovery.md` before you act on a start that failed, or on a worker that failed, exited, or paused, for a fallback condition or a usage limit; section 8 lists the signs. When only the quota check rules out a model, no worker has failed: pick the next model by the rules in this section and do not read `recovery.md`. When you stop because a quota ran out, give the earliest reset time. Name in the final report each Task that did not run on its role's first model.
 
 **Quota check:** before you start each wave, list the quotas that have reached their 5-hour or weekly limit. Never print the unfiltered output, which holds an email address and account ids:
 
@@ -118,7 +120,7 @@ Arrange tasks as a dependency graph and dispatch ready tasks in concurrent waves
 
 Settle the stateful-tool question before grouping: a server holding one shared session, such as a browser, an editor, or a selected document, serializes. Stateless per-call APIs parallelize. Where unclear, serialize and say so in the report. Prefer read-only discovery in early waves and conflicting writes in later, serialized waves.
 
-Every worker runs in your workspace (`--worktree current`) unless the commander asks for separate worktrees, so the dependency edges are what keep writers apart. Each of the four reasons above is an edge, and a task starts only after every task it depends on has finished (section 8). A wave is the set of tasks whose dependencies are all met. Two tasks that write the same file, or that run builds or tests writing the same output, always have an edge between them, so they never run at once. When the commander asks for separate worktrees, start writers with `--worktree new-child --name <short-name>`; their changes then stay in those worktrees, and merging them is a step for the commander. Separate worktrees do not share uncommitted files: a later wave cannot see what an earlier wave wrote in another worktree, and one reviewer cannot see several worktrees. Tell the commander this in the plan, and either start dependents and the reviewer with `--worktree path:<absolute path>` on the implementer's worktree, or run one review per worktree.
+Every worker runs in your workspace (`--worktree current`) unless the commander asks for separate worktrees, so the dependency edges are what keep writers apart. Each of the four reasons above is an edge, and a task starts only after every task it depends on has finished (section 8). A wave is the set of tasks whose dependencies are all met. Two tasks that write the same file, or that run builds or tests writing the same output, always have an edge between them, so they never run at once. When the commander asks for separate worktrees, read `worktrees.md` before you write the plan.
 
 In Orca, the job is one Run and each task is one Task, with `--deps` naming every Task this section orders before it, for any of the four reasons above, not only the Tasks whose output it consumes (section 8). Orca never starts a Task by itself, and it marks a dependent ready even when the Task it depends on reported problems. So you start each Task yourself, after you judge its inputs.
 
@@ -183,7 +185,7 @@ orca orchestration worker-start --environment local --task <task_id> --worktree 
 ```
 
 - Take `--agent`, `--model`, and `--effort` from `models.md`, as its "How a row becomes flags" section says. Leave out `--effort` where the row says so.
-- Start the reviewer in the worktree the implementers wrote in, so it sees their uncommitted changes: `--worktree current` when they ran in your workspace, or `--worktree path:<absolute path>` when they ran in a separate one.
+- Start the reviewer in the worktree the implementers wrote in, so it sees their uncommitted changes. That is `--worktree current` unless the commander asked for separate worktrees.
 - Start all of these Tasks at once, up to about 4 from one shell command. Load the guide's `references/parallel-start.md` for the command form, and start the rest as that group returns.
 - Read every receipt. If a start fails, do not rerun it: read `recovery.md` before acting.
 - Never hand new work to an existing worker with `worker-start --terminal`. That start cannot take `--model` or `--effort`.

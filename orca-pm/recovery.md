@@ -2,9 +2,19 @@
 
 Read this file only when one of the recovery triggers in `SKILL.md` happens. Every command below uses the Orca executable from your `orchestration` binding.
 
+## Restoring the binding
+
+Do this after compaction, or when the Orca guide, `models.md`, or the run directory's path is no longer in your context. Restore all three before the next dispatch.
+
+1. Run `orca skills get orchestration` again and re-read `models.md`.
+2. Run `orca orchestration run-current --json` to get the Run id.
+3. Read rows first, without `--full`: `orca orchestration task-list --environment local` shows every Task's id, status, and title, and `orca orchestration inbox --terminal run:<run_id> --limit 50` shows coordinator mail rows (each row previews the body in 200 characters and keeps only payload ids).
+4. Find the run directory. Use `--full` only on the narrowest read that still gives the run directory's path: if a `worker_done` row appears in the inbox, run `orca orchestration inbox --terminal run:<run_id> --limit <n> --full` with the smallest `--limit` that includes one, so its `reportPath` gives `<run-dir>/reports/`; if no `worker_done` exists yet, run `orca orchestration task-list --environment local --status <status> --full` (or `--ready --full`) on the smallest non-empty group from the row listing, because each spec names a report path under `<run-dir>/reports/`. When the context was lost before the first `task-create`, no Task or message names the run directory yet, so make a new one with section 0, step 5 of `SKILL.md`.
+5. To count running workers again, list them with `orca orchestration worker-list --environment local --run <run_id>`, and read each running one's model from `settings.configured.model` in `orca orchestration worker-show --environment local --dispatch <dispatch_id>`. If the field is missing, follow `followUpOf` from Dispatch to Dispatch until one has it. For an `agy` model, Orca shows the effort apart from the name.
+
 ## Failed start
 
-If a `worker-start` fails, do not rerun it. Read `failedStage` from the receipt and load the `orchestration` guide's `references/recovery-and-cleanup.md`. A retry names the failed attempt with `--retry-of <dispatch_id>` on the same Task, passes `--worktree`, `--agent`, `--model`, and `--effort` again (omitting `--effort` where `models.md` says so), because a retry does not inherit placement, and runs only after the cause changed.
+If a `worker-start` fails, do not rerun it. Read `failedStage` from the receipt and load the `orchestration` guide's `references/recovery-and-cleanup.md`. A retry names the failed attempt with `--retry-of <dispatch_id>` on the same Task, passes `--worktree`, `--agent`, `--model`, and `--effort` again (omitting `--effort` where `models.md` says so), and runs only after the cause changed. Do not rely on the values Orca carries over from the failed attempt.
 
 ## Retry on another model
 
@@ -12,6 +22,8 @@ The Model rule and the quota check in section 4 of `SKILL.md` decide which **oth
 
 - **Role with one row:** the fallback when the failed attempt ran on the main model and met the fallback condition or, after a usage limit only, the main model when it ran on the fallback. If that model has no quota left, there is no other model, and the Model rule says when to stop.
 - **Role with a candidate list:** after a usage limit only, the first candidate the Model rule allows. If none qualifies, the Task waits as that rule says, and you run the retry below once one does.
+
+A fallback condition or a usage limit can show up as a start that fails, a worker that reports `failed`, or a worker that exits without reporting, when the start error, report, or worker output names it. A worker paused at its usage limit does not end the run.
 
 Handle each failure this way:
 

@@ -32,7 +32,7 @@ Start the subject with a unicode gitmoji, the emoji character itself and not a s
 
 The PM uses `orca orchestration` for one Run per job, one Task per task, and one `worker-start` per Task. Each worker sends a `worker_done` summary that wakes the PM. The full report stays in a file.
 
-The PM follows the rules in `orchestrate`. It routes work by tier, gives each worker a self-contained brief, and starts workers in waves based on dependencies. It reads [`orca-pm/recovery.md`](orca-pm/recovery.md) only for failed starts, workers that hit a usage limit, retries on another model, refused sends, failed Task replacements, or stopping a worker.
+The PM follows the rules in `orchestrate`. It routes work by tier, gives each worker a self-contained brief, and starts workers in waves based on dependencies. It reads [`orca-pm/recovery.md`](orca-pm/recovery.md) only for failed starts, workers that hit a usage limit, retries on another model, refused sends, failed Task replacements, stopping a worker, or restoring its binding after compaction. It reads [`orca-pm/worktrees.md`](orca-pm/worktrees.md) only when the user asks for separate worktrees. It never reads `orca-pm/roles/`: `cat` passes each role spec to the worker.
 
 Before each dispatch, the PM reads `orca-pm/models.md` and passes `--agent`, `--model`, and `--effort` to `worker-start`. Easy and hard workers have an ordered candidate list there, and the other roles have one row each. `SKILL.md`, `recovery.md`, the role specs, and `README.md` all point to that file.
 
@@ -57,13 +57,14 @@ Orca issue [#47103](https://github.com/stablyai/orca/issues/47103), about Antigr
 
 ## Not yet tested
 
-The smoke test proved an `agy` worker and a Codex worker started with `--spec-file`, each sent `worker_done` with outcome `succeeded`, and the PM woke on its own. Orca's records show that on 2026-12-25 workers ran on the first Hard worker candidate and both Easy worker candidates. When Codex and Antigravity workers hit a usage limit, Orca sent an `escalation` with `failureKind` `usageLimitReached` and no `stopReason`. For two Codex workers, the PM stopped the worker and a cross-agent `worker-start --retry-of` on Antigravity completed the Task. Four Antigravity workers left alone at their limit finished after the reset.
+The smoke test proved an `agy` worker and a Codex worker started with `--spec-file`, each sent `worker_done` with outcome `succeeded`, and the PM woke on its own. Orca's records show that on 2026-12-25 workers ran on the first Hard worker candidate and both Easy worker candidates. When Codex and Antigravity workers hit a usage limit, Orca sent an `escalation` with `failureKind` `usageLimitReached` and no `stopReason`. For two Codex workers, the PM stopped the worker and a cross-agent `worker-start --retry-of` on Antigravity completed the Task. Four Antigravity workers left alone at their limit finished after the reset. In two live runs on 2026-12-26, the PM left `roles/` unread and the Investigator fallback completed its Task. In the second run, the PM picked that fallback from the quota check without reading `recovery.md`.
 
 This list records what has not run against a live Orca and is not a task list.
 
 - The user reports that the earlier one-role batch rule worked for parallel investigators but failed for other workers. We have not tested the new rule for all running workers against a live Orca.
-- We have not tested whether Orca accepts the model ids when starting a live worker on the Investigator fallback and on the second and third Hard worker candidates. The second is the first Claude model id on an Antigravity worker. `orca agent models --agent antigravity` lists that model with a medium effort.
-- We have not tested recovery reads after compaction. These include `inbox` with `--terminal run:<run_id>`, `--limit`, and `--full`, and `task-list` with `--status` and `--full`. We do not know whether the full inbox read prints the report path. We read models with `worker-list` and `worker-show` only for finished workers, not running ones.
+- We have not tested whether Orca accepts the model ids when starting a live worker on the second and third Hard worker candidates. The second is the first Claude model id on an Antigravity worker. `orca agent models --agent antigravity` lists that model with a medium effort.
+- We have not tested recovery after compaction, including whether the PM reads `SKILL.md` again and follows **Restoring the binding** in `recovery.md`. The reads include `inbox` with `--terminal run:<run_id>`, `--limit`, and `--full`, and `task-list` with `--status` and `--full`. We do not know whether the full inbox read prints the report path. We read models with `worker-list` and `worker-show` only for finished workers, not running ones.
+- We have not tested whether the PM reads `worktrees.md` when the user asks for separate worktrees.
 - We have not tested image generation by a supervised Codex worker.
 - We have not tested worker sessions showing on the phone.
 - We have not tested whether the image generator's model in `models.md` can call the Codex image tool.
