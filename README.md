@@ -74,7 +74,7 @@ Start the PM on the desktop first. Starting it from the phone is still untested.
 **If the PM stops**
 
 - If you see "blocked on runtime binding", make sure you started the PM as a Claude chat inside Orca.
-- If you hit the fallback condition in the PM row of `models.md`, start a new Claude chat with the fallback model and effort. Run `/orca-pm` again.
+- If you see "blocked on model availability", a needed quota is used up or a model failed. Wait for the reset time the PM reports, or change the role's row in `orca-pm/models.md`.
 
 ## Change a model
 

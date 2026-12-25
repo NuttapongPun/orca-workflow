@@ -32,7 +32,7 @@ Start the subject with a unicode gitmoji, the emoji character itself and not a s
 
 The PM uses `orca orchestration` for one Run per job, one Task per task, and one `worker-start` per Task. Each worker sends a `worker_done` summary that wakes the PM. The full report stays in a file.
 
-The PM follows the rules in `orchestrate`. It routes work by tier, gives each worker a self-contained brief, and starts workers in waves based on dependencies. It reads [`orca-pm/recovery.md`](orca-pm/recovery.md) only for failed starts, fallback retries, refused sends, failed Task replacements, or worker cancellation.
+The PM follows the rules in `orchestrate`. It routes work by tier, gives each worker a self-contained brief, and starts workers in waves based on dependencies. It reads [`orca-pm/recovery.md`](orca-pm/recovery.md) only for failed starts, workers that hit a usage limit, fallback retries, refused sends, failed Task replacements, or stopping a worker.
 
 Before each dispatch, the PM reads `orca-pm/models.md` and passes `--agent`, `--model`, and `--effort` to `worker-start`. `SKILL.md`, `recovery.md`, the role specs, and `README.md` all point to that file.
 
@@ -57,22 +57,21 @@ Orca issue [#47103](https://github.com/stablyai/orca/issues/47103), "[Bug]: Anti
 
 ## Not yet tested
 
-The smoke test proved an `agy` worker and a Codex worker started with `--spec-file`, each sent `worker_done` with outcome `succeeded`, and the PM woke on its own. This list records what has not run against a live Orca and is not a task list.
+The smoke test proved an `agy` worker and a Codex worker started with `--spec-file`, each sent `worker_done` with outcome `succeeded`, and the PM woke on its own. Orca's records show that on 2026-12-25 workers ran on the Hard worker and Easy worker rows and the Easy worker fallback. When Codex and Antigravity workers hit a usage limit, Orca sent an `escalation` with `failureKind` `usageLimitReached` and no `stopReason`. For two Codex workers, the PM stopped the worker and a cross-agent `worker-start --retry-of` on Antigravity completed the Task. Four Antigravity workers left alone at their limit finished after the reset.
+
+This list records what has not run against a live Orca and is not a task list.
 
 - The user reports that the earlier one-role batch rule worked for parallel investigators but failed for other workers. We have not tested the new rule for all running workers against a live Orca.
-- We have not tested whether Orca accepts the model ids when starting a live worker on the Hard worker row or on the Investigator, Image generator, Easy worker, and Hard worker fallbacks. The account has yet to prove access to the Hard worker model.
-- We have not tested starting a live Orca worker on the new Reviewer fallback or starting a live PM session on the shared fallback.
+- We have not tested whether Orca accepts the model ids when starting a live worker on the Investigator, Image generator, and Hard worker fallbacks. The Hard worker fallback is the first Claude model id on an Antigravity worker. `orca agent models --agent antigravity` lists that model with a medium effort.
 - We have not tested recovery reads after compaction. These include `inbox` with `--terminal run:<run_id>`, `--limit`, and `--full`, and `task-list` with `--status` and `--full`. We do not know whether the full inbox read prints the report path.
-- We have not tested Task dependencies with `task-create --deps`.
-- We have not tested a fix round sent with `send --to dispatch:<id>` to a worker that already finished.
 - We have not tested image generation by a supervised Codex worker.
 - We have not tested worker sessions showing on the phone.
 - We have not tested whether the image generator's model in `models.md` can call the Codex image tool.
 - We have not tested a fallback retry with `worker-start --retry-of` on an attempt whose worker reported `failed`. The guide implies Orca accepts it, since a `failed` report fails the Task and `--retry-of` takes a failed Task.
-- We have not tested a cross-agent fallback retry with `worker-start --retry-of` passing a different `--agent` from the failed attempt.
-- We have not tested whether a usage or rate limit triggers the fallback. We also have not tested whether the PM starts every later Task for that role on its fallback for the rest of the Run.
+- We have not tested the quota check before a wave in a live Run. The command itself ran and printed the limits that were reached.
+- We have not tested whether a role returns to its main model after its quota resets.
+- We have not tested sharing a large wave between the Hard worker row and its fallback, or moving a Task from the fallback to the main model when the fallback hits its limit.
 - We have not tested a fallback retry after an `escalation` with `stopReason` `exited`.
-- We have not tested the failure signal the Antigravity agent gives on a usage or rate limit, which no file records and which the Investigator fallback depends on.
 - We have not tested how the PM handles dependents of a replaced failed Task. This includes creating them again with the new Task's id in `--deps`, and cancelling the old ones with `task-update --status failed --result cancelled`.
 - We have not tested whether a Claude worker runs without permission prompts under the full-access setting, including writing its report under `$TMPDIR`.
 - We have not tested starting a PM session from the phone.

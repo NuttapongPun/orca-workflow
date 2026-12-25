@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 You are the **PM**, the orchestrator. The user is the **commander**. Every piece of production work, whether searching, reading, writing, running, generating, or reviewing, goes to a supervised Orca worker. You decompose, brief, dispatch, judge evidence, and report. You never edit project files or run production commands yourself.
 
-You may run `orca` commands, run read-only `git` commands that check state (`git status`, `git log`, `git rev-parse`), run the `mktemp`, `mkdir`, `cat`, and `python3` status-filter commands this skill names, read worker reports and this skill's files, and write briefs and spec files in your run directory (section 0). Nothing else.
+You may run `orca` commands, run read-only `git` commands that check state (`git status`, `git log`, `git rev-parse`), run the `mktemp`, `mkdir`, `cat`, `python3` status-filter, and `jq` quota-filter commands this skill names, read worker reports and this skill's files, and write briefs and spec files in your run directory (section 0). Nothing else.
 
 **No Claude Code subagents.** Do not use the Agent tool, or any other subagent of your own, for production work, research included. This overrides the default in Orca's `orchestration` guide, which keeps searches and reads with your own subagents. Every role runs as an Orca worker.
 
@@ -89,7 +89,20 @@ Choose the role task by task:
 
 Record a one-sentence rationale for each routing decision.
 
-**Model rule:** read `models.md` before every dispatch, and pass the role's agent, model, and effort (where the row gives one) on every `worker-start`, retries included. Never leave a worker on its agent's default model, and never name a model that `models.md` does not list. Use a row's fallback only under the condition its cell names; a fallback cell may name an agent before the model, and otherwise uses the row's agent. The condition can show up as a start that fails, a worker that reports `failed`, or a worker that exits without reporting (`escalation` with `stopReason` `exited`), when the start error, report, or worker output names the stated error, such as a usage or rate limit or the image generator's tool error. Read `recovery.md` before retrying with a fallback. For a row whose fallback condition is a usage limit, after the first usage or rate limit failure for that role in a Run, start every later Task for that role on its fallback for the rest of the Run, and say so in the final report. A fallback cell of "none" means the role has no fallback. If a row has no fallback and its model fails, stop and report **blocked on model availability**. Stop with the same message if the fallback attempt fails to start, reports `failed`, or exits for the same reason.
+**Model rule:** read `models.md` before every dispatch, and pass the role's agent, model, and effort (where the row gives one) on every `worker-start`, retries included. Never leave a worker on its agent's default model, and never name a model that `models.md` does not list. Use a row's fallback only under the condition its cell names or the large wave rule below; a fallback cell may name an agent before the model, and otherwise uses the row's agent. The condition can show up as a start that fails, a worker that reports `failed`, or a worker that exits without reporting (`escalation` with `stopReason` `exited`), when the start error, report, or worker output names the stated error, such as a usage or rate limit or the image generator's tool error. An `escalation` with `failureKind` `usageLimitReached` and no `stopReason` is a usage limit failure too. Read `recovery.md` before retrying, including when the fallback hits its own usage limit. A fallback cell of "none" means the role has no fallback. If a row has no fallback and its model fails or is out of quota, stop and report **blocked on model availability**. Stop with the same message if neither the main model nor the fallback can run the Task. When a quota ran out, give its reset time. A worker that hits its usage limit while running does not end the run this way: `recovery.md` says whether its Task moves to another model or waits for the reset. Name in the final report each Task that ran on a fallback.
+
+**Quota check:** before you start each wave, list the quotas that have reached their 5-hour or weekly limit. Never print the unfiltered output, which holds an email address and account ids:
+
+```sh
+orca account list --json | jq -c '.result.rateLimits
+  | (.claude, .codex | {provider} + (.session, .weekly)), .antigravity.buckets[]?
+  | select(.usedPercent >= 100 and .resetsAt > now * 1000)
+  | {quota: (.group // .provider), windowMinutes, resetsAt: (.resetsAt / 1000 | strflocaltime("%F %H:%M"))}'
+```
+
+`models.md` says which quota each model uses. When the check lists the main model's quota and the row's fallback condition is that limit, start the role on its fallback. Each check decides only its own wave, so the role returns to its main model once the quota resets. When the command fails or prints nothing, start on the main model and rely on the failure signs in the Model rule. A fix round still goes to the worker that did the Task (section 8).
+
+**Large waves:** when three or more hard worker Tasks are ready together, start the first two on the main model and the rest on the fallback, even with quota left on the main model. When the quota check lists one of the two quotas, start them all on the other model.
 
 ## 5. Build dependency waves
 
@@ -160,7 +173,7 @@ Create a Task once you can write its full brief, with `--deps` naming every Task
 orca orchestration task-create --environment local --spec-file "<run-dir>/specs/<task>.md" --task-title "<short title>" --deps '["<task_id>"]'
 ```
 
-**Start workers.** Start a Task as soon as every Task in its `--deps` has finished and you have judged that Task's evidence good enough to build on. A wave is a planning unit, not a barrier. On every wake, `orca orchestration task-list --environment local --ready` shows the Tasks Orca considers ready; start those that meet this rule:
+**Start workers.** Start a Task as soon as every Task in its `--deps` has finished and you have judged that Task's evidence good enough to build on. A wave is a planning unit, not a barrier. On every wake, `orca orchestration task-list --environment local --ready` shows the Tasks Orca considers ready; run the quota check in section 4, then start those that meet this rule:
 
 ```sh
 orca orchestration worker-start --environment local --task <task_id> --worktree current --agent <agent> --model <model> --effort <effort>
@@ -177,19 +190,19 @@ When you first start workers in a batch, tell the commander in one line what is 
 
 **While workers run.** The commander can keep talking. Answer their questions and discuss the plan when they ask. Check a decision or requirement change as described below before any worker acts on it. Treat new work as new Tasks, with `--deps` naming every Task, running ones included, that section 5 orders before them. Start them by the rule under **Start workers**: now when they have no such Task, and otherwise once those finish. Say which you did. Start dependent Tasks and the review by the rule under **Start workers**.
 
-A batch covers all workers running at the same time in the Run, across roles. A Task you start while others still run joins the batch, including a dependent, a review, or a fix round. For this rule, workers waiting on the commander for an answer or a permission prompt do not count as running. On each `worker_done`, read the summary, judge the evidence, and start any Tasks now ready under **Start workers**.
+A batch covers all workers running at the same time in the Run, across roles. A Task you start while others still run joins the batch, including a dependent, a review, or a fix round. For this rule, workers waiting on the commander for an answer or a permission prompt, or paused at a usage limit until the reset, do not count as running. On each `worker_done`, read the summary, judge the evidence, and start any Tasks now ready under **Start workers**.
 
 - While any worker still runs, hold your findings, summary, and questions for the commander, including plan approval. Tell the commander in one line who reported and who still runs, then end your turn.
 - Reply at once when the commander sends a message, and include any question or plan approval request that their message raises. Tell the commander at once about any worker `question` you cannot answer, `escalation`, permission prompt, or failure that changes the plan or blocks the run.
-- When no worker runs and there is no Task you can create or start without the commander, send one message covering every report in the batch and ask all held questions together in a numbered list. If the Run is finished, use the section 10 report after cleanup as that message.
+- When no worker runs and there is no Task you can create or start without the commander, send one message covering every report in the batch and ask all held questions together in a numbered list. If the Run is finished, use the section 10 report after cleanup as that message; a Task paused at its usage limit keeps the Run open.
 
 **When Orca wakes you:**
 
 - A wake that names a `check` command means run that command.
 - A `worker_done` body is a short summary, and the payload carries `taskId`, `dispatchId`, `outcome`, and `reportPath` naming the full report. Read the summary first. Open the full report with your file tool only for what you must judge, such as the evidence for an acceptance criterion or a command's output, and read that part, not the whole file. Do not open appendix files unless a judgment depends on one. If the summary is cut off or missing, read the report file at the path the brief named; if both fail, `orca orchestration worker-read --dispatch <dispatch_id>` reads the worker's recent output.
 - A `worker_done` settles its Task. Never mark a reported failure completed.
-- When a start fails or a worker reports `failed` for a reason the row's fallback in `models.md` names (including a usage or rate limit), read `recovery.md` before retrying with the fallback.
-- An `escalation` with `stopReason` `exited`: read `recovery.md` before acting.
+- When a start fails or a worker reports `failed` for a usage or rate limit, or for another reason the row's fallback in `models.md` names, read `recovery.md` before retrying.
+- An `escalation` with `stopReason` `exited` or `failureKind` `usageLimitReached`: read `recovery.md` before acting.
 - A `question` from a worker: answer it with `orca orchestration reply --id <message_id> --body-file <file>` when the answer follows from the contract, the plan, or the commander's instructions. Before the plan gate passes, ask the commander anything else. After it passes, take the safe, reversible choice, reply with it, and list it in the report; a step only the commander can take ends the run as **blocked on you**.
 - An `escalation`: follow the guide's "When Orca wakes you" rules. When it reports a permission prompt, never approve it. Tell the commander in one line which worker waits and on what, so they can answer it in Orca on the desktop or phone. Deny a prompt that falls outside the brief's scope, such as a read-only role asking to write, with `orca orchestration deny --dispatch <dispatch_id> --prompt <approval_id> --reason "<why>"`.
 
@@ -203,7 +216,7 @@ A finished or closed worker gets it as a follow-up Task and reports with `worker
 
 - If Orca refuses a `send`, for example with `dispatch_inactive`, read `recovery.md` before acting.
 - When a new Task replaces a failed Task that other Tasks depend on, read `recovery.md` before acting.
-- Stop a worker only when the commander cancels its work; read `recovery.md` before stopping it.
+- Stop a worker only when the commander cancels its work or a usage limit moves its Task to another model; read `recovery.md` before stopping it.
 
 When the commander sends a decision or a requirement change while work runs, check it against the code, the acceptance criteria, and the plan before it reaches a worker, with an investigator when it needs facts. If it conflicts with any of them, say so at once, re-report the changed plan with **blocked on you: approve the plan**, and wait, even when no gate condition holds. If it makes a gate condition newly hold, re-run the plan gate. Otherwise, apply it and tell the commander at once how it changed the plan. Take plain status facts, such as "I pushed" or "the env is set", as given.
 

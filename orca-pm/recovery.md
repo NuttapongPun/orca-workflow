@@ -8,18 +8,19 @@ If a `worker-start` fails, do not rerun it. Read `failedStage` from the receipt 
 
 ## Fallback retry
 
-Follow the Model rule in section 4 of `SKILL.md` to decide when a fallback applies.
+Follow the Model rule in section 4 of `SKILL.md` to decide whether to retry or to stop, as for a role with no fallback. A retry uses the row's **other model**: the fallback when the failed attempt ran on the main model or, after a usage limit only, the main model when it ran on the fallback. After a usage limit, retry only when the quota check in that section does not list the other model's quota. A model on the same quota as the failed one has no quota left.
 
-- A `worker_done` with outcome `failed` whose report gives the fallback condition gets no fix round: the same worker fails the same way again.
-- An `escalation` with `stopReason` `exited` means the worker exited without `worker_done`, and Orca has failed that Dispatch. Read its output with `orca orchestration worker-read --dispatch <dispatch_id>`. If the output matches the fallback condition, run the fallback retry below; otherwise handle it under the normal `escalation` rules in `SKILL.md`.
+- A `worker_done` with outcome `failed` whose report gives the fallback condition or a usage limit gets no fix round: the same worker fails the same way again.
+- An `escalation` with `stopReason` `exited` means the worker exited without `worker_done`, and Orca has failed that Dispatch. Read its output with `orca orchestration worker-read --dispatch <dispatch_id>`. If the output matches the fallback condition or names a usage limit, run the retry below; otherwise handle it under the normal `escalation` rules in `SKILL.md`.
+- An `escalation` with `failureKind` `usageLimitReached` and no `stopReason` means the worker paused at its usage limit, and Orca continues it by itself at `resetsAt`. Run the quota check. If the other model has quota left, stop the worker as described under **Stopping a worker**, then run the retry below. If not, leave the worker and its Task alone and tell the commander the reset time.
 
-Whether the start failed, the worker reported `failed`, or the worker exited, start a new attempt on the same Task with `--retry-of <dispatch_id>`, passing the agent named in the fallback cell (or the row's agent when the fallback cell names none), the fallback model, and the fallback effort (omit `--effort` when effort is set by the model name):
+Whether the start failed, the worker reported `failed`, the worker exited, or you stopped it at its limit, start a new attempt on the same Task with `--retry-of <dispatch_id>`, passing the other model with its agent and effort, as `models.md` gives them (omit `--effort` when effort is set by the model name):
 
 ```sh
-orca orchestration worker-start --environment local --task <task_id> --retry-of <dispatch_id> --worktree <same placement> --agent <fallback agent> --model <fallback model> --effort <fallback effort>
+orca orchestration worker-start --environment local --task <task_id> --retry-of <dispatch_id> --worktree <same placement> --agent <its agent> --model <other model> --effort <its effort>
 ```
 
-The retry reuses the Task's spec, so it overwrites the report, the summary file, and the appendix files at the same paths; only the failed attempt's summary stays in the earlier `worker_done`. See the Model rule in section 4 of `SKILL.md` for when to keep using the fallback or stop.
+The retry reuses the Task's spec, so it overwrites the report, the summary file, and the appendix files at the same paths; only the failed attempt's summary stays in the earlier `worker_done`. For a role that writes files, as soon as the retry starts, use `orca orchestration send --to dispatch:<new dispatch_id> --subject "<topic>" --body-file <file>` to tell it that the earlier worker may have left partial edits in the worktree, and that it must check them and build on them.
 
 ## Refused send
 
@@ -35,6 +36,6 @@ orca orchestration task-update --environment local --id <task_id> --status faile
 
 Start the new Tasks by the rule under **Start workers** in `SKILL.md`.
 
-## Cancelling a worker
+## Stopping a worker
 
-Stop a worker with `orca orchestration worker-stop --dispatch <dispatch_id>` only when the commander cancels its work, and load the `orchestration` guide's `references/recovery-and-cleanup.md` first.
+Stop a worker with `orca orchestration worker-stop --dispatch <dispatch_id>` only when the commander cancels its work or a usage limit moves its Task to another model. Load the `orchestration` guide's `references/recovery-and-cleanup.md` first. Do not retry the Task until the receipt or `worker-show` confirms the stop, or two workers could edit the same files.
