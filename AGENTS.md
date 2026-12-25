@@ -59,7 +59,7 @@ Orca issue [#47103](https://github.com/stablyai/orca/issues/47103), "[Bug]: Anti
 
 The smoke test proved an `agy` worker and a Codex worker started with `--spec-file`, each sent `worker_done` with outcome `succeeded`, and the PM woke on its own. This list records what has not run against a live Orca and is not a task list.
 
-- The rule to give one summary per batch of workers has not run against a live Orca.
+- The user reports that the earlier one-role batch rule worked for parallel investigators but failed for other workers. We have not tested the new rule for all running workers against a live Orca.
 - We have not tested whether Orca accepts the model ids when starting a live worker on the Hard worker row or on the Investigator, Image generator, Easy worker, and Hard worker fallbacks. The account has yet to prove access to the Hard worker model.
 - We have not tested starting a live Orca worker on the new Reviewer fallback or starting a live PM session on the shared fallback.
 - We have not tested recovery reads after compaction. These include `inbox` with `--terminal run:<run_id>`, `--limit`, and `--full`, and `task-list` with `--status` and `--full`. We do not know whether the full inbox read prints the report path.

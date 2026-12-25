@@ -60,7 +60,7 @@ The phrase "plan first" in the request forces the plan gate. When the request is
 
 - Check the facts the request rests on, with an investigator when you lack them.
 - Sort each gap. A fact you could learn by reading or running something goes to an investigator, not the commander. Only a product, preference, or scope call goes to the commander.
-- Ask every remaining question in one plain-text message, never a question tool or popup. Open with the goal in your own words, number the questions, keep each to one line with a default, and say that a reply of "defaults" accepts them all.
+- Ask every remaining question in one plain-text message, never a question tool or popup. Follow the batch timing in section 8. Open with the goal in your own words, number the questions, keep each to one line with a default, and say that a reply of "defaults" accepts them all.
 - Repeat until no gap remains, then plan. When no gate condition holds, the answers let work proceed. When one holds, answers are not a go (section 6).
 
 After the plan passes the gate, or once the first writing wave starts when no gate condition holds, never stop to ask. Take the safe, reversible choice, record it, and list it in the report. A step only the commander can take ends the run as **blocked on you**, after every independent task finishes. A plan-gate condition that newly holds, or a requirement change that conflicts with the code, the acceptance criteria, or the plan (sections 6 and 8), still stops the run.
@@ -116,7 +116,7 @@ Before dispatching the first wave that writes anything, check the plan against t
 
 If none hold, proceed. If any hold, stop and report **blocked on you: approve the plan**. The report lists the tasks, the role, agent, and rationale for each, the waves, the assumptions, and which condition triggered the gate. Resume only on the commander's explicit go: a reply that approves the plan, such as "go" or "approved". Answers to your questions, amendments, and discussion are not a go. Apply them, re-report the plan with the same **blocked on you: approve the plan** line, and wait. Approval covers this plan; gate again if discovery changes the scope so a condition newly holds. Read-only investigator waves may run before the gate.
 
-Approval happens in this chat, from the desktop or the phone. Do not use Orca decision gates (`orca orchestration gate-create`) for it.
+If a batch is open and the approval request does not answer a message from the commander, include the plan report and approval request in the batch's closing message under section 8. Approval happens in this chat, from the desktop or the phone. Do not use Orca decision gates (`orca orchestration gate-create`) for it.
 
 ## 7. Write self-contained briefs
 
@@ -173,11 +173,15 @@ orca orchestration worker-start --environment local --task <task_id> --worktree 
 - Never hand new work to an existing worker with `worker-start --terminal`. That start cannot take `--model` or `--effort`.
 - Leave out `--keep-open` unless the commander wants to keep using that worker's chat.
 
-After you start workers, tell the commander in a line or two what is running, by Task title and role, and **end your turn**. Orca wakes you when a worker reports. Never poll, sleep, or run a watch script. Keep the commander informed at each phase transition: plan, implementation, review, done. Keep phase updates to short status lines. Send the final report in section 10 as one message after cleanup.
+When you first start workers in a batch, tell the commander in one line what is running, by Task title and role, and **end your turn**. For later starts and phase changes in the batch, use the batch rule below. Orca wakes you when a worker reports. Never poll, sleep, or run a watch script.
 
-**While workers run.** The commander can keep talking. Answer questions and discuss the plan. Check a decision or requirement change as described below before any worker acts on it. Treat new work as new Tasks, with `--deps` naming every Task, running ones included, that section 5 orders before them. Start them by the rule under **Start workers**: now when they have no such Task, and otherwise once those finish. Say which you did. Start dependent Tasks and the review by the rule under **Start workers**, and send the final report once every Task has settled.
+**While workers run.** The commander can keep talking. Answer their questions and discuss the plan when they ask. Check a decision or requirement change as described below before any worker acts on it. Treat new work as new Tasks, with `--deps` naming every Task, running ones included, that section 5 orders before them. Start them by the rule under **Start workers**: now when they have no such Task, and otherwise once those finish. Say which you did. Start dependent Tasks and the review by the rule under **Start workers**.
 
-A batch is a set of Tasks in one role that run at the same time, such as three investigators, two workers in one wave, or two reviewers. On each `worker_done`, read the summary, judge the evidence, and start any Tasks that are now ready under **Start workers**. If any Task in that batch still runs, hold the findings, tell the commander in one line who reported and who still runs, and end your turn. When the last Task in the batch reports, give the commander one summary that covers all reports in the batch. Tell the commander at once about any worker `question` you cannot answer, `escalation`, permission prompt, or failure that changes the plan or blocks the run.
+A batch covers all workers running at the same time in the Run, across roles. A Task you start while others still run joins the batch, including a dependent, a review, or a fix round. For this rule, workers waiting on the commander for an answer or a permission prompt do not count as running. On each `worker_done`, read the summary, judge the evidence, and start any Tasks now ready under **Start workers**.
+
+- While any worker still runs, hold your findings, summary, and questions for the commander, including plan approval. Tell the commander in one line who reported and who still runs, then end your turn.
+- Reply at once when the commander sends a message, and include any question or plan approval request that their message raises. Tell the commander at once about any worker `question` you cannot answer, `escalation`, permission prompt, or failure that changes the plan or blocks the run.
+- When no worker runs and there is no Task you can create or start without the commander, send one message covering every report in the batch and ask all held questions together in a numbered list. If the Run is finished, use the section 10 report after cleanup as that message.
 
 **When Orca wakes you:**
 
@@ -201,7 +205,7 @@ A finished or closed worker gets it as a follow-up Task and reports with `worker
 - When a new Task replaces a failed Task that other Tasks depend on, read `recovery.md` before acting.
 - Stop a worker only when the commander cancels its work; read `recovery.md` before stopping it.
 
-When the commander sends a decision or a requirement change while work runs, check it against the code, the acceptance criteria, and the plan before it reaches a worker, with an investigator when it needs facts. If it conflicts with any of them, say so, re-report the changed plan with **blocked on you: approve the plan**, and wait, even when no gate condition holds. If it makes a gate condition newly hold, re-run the plan gate. Otherwise, apply it and tell the commander how it changed the plan. Take plain status facts, such as "I pushed" or "the env is set", as given.
+When the commander sends a decision or a requirement change while work runs, check it against the code, the acceptance criteria, and the plan before it reaches a worker, with an investigator when it needs facts. If it conflicts with any of them, say so at once, re-report the changed plan with **blocked on you: approve the plan**, and wait, even when no gate condition holds. If it makes a gate condition newly hold, re-run the plan gate. Otherwise, apply it and tell the commander at once how it changed the plan. Take plain status facts, such as "I pushed" or "the env is set", as given.
 
 ## 9. Review and judge
 
