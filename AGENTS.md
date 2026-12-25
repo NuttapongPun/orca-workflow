@@ -32,9 +32,9 @@ Start the subject with a unicode gitmoji, the emoji character itself and not a s
 
 The PM uses `orca orchestration` for one Run per job, one Task per task, and one `worker-start` per Task. Each worker sends a `worker_done` summary that wakes the PM. The full report stays in a file.
 
-The PM follows the rules in `orchestrate`. It routes work by tier, gives each worker a self-contained brief, and starts workers in waves based on dependencies. It reads [`orca-pm/recovery.md`](orca-pm/recovery.md) only for failed starts, workers that hit a usage limit, fallback retries, refused sends, failed Task replacements, or stopping a worker.
+The PM follows the rules in `orchestrate`. It routes work by tier, gives each worker a self-contained brief, and starts workers in waves based on dependencies. It reads [`orca-pm/recovery.md`](orca-pm/recovery.md) only for failed starts, workers that hit a usage limit, retries on another model, refused sends, failed Task replacements, or stopping a worker.
 
-Before each dispatch, the PM reads `orca-pm/models.md` and passes `--agent`, `--model`, and `--effort` to `worker-start`. `SKILL.md`, `recovery.md`, the role specs, and `README.md` all point to that file.
+Before each dispatch, the PM reads `orca-pm/models.md` and passes `--agent`, `--model`, and `--effort` to `worker-start`. Easy and hard workers have an ordered candidate list there, and the other roles have one row each. `SKILL.md`, `recovery.md`, the role specs, and `README.md` all point to that file.
 
 ## Installation and permissions
 
@@ -53,25 +53,25 @@ The PM runs as a Claude chat session in Orca. It checks that `orca status --json
 
 ## Antigravity chat
 
-Orca issue [#47103](https://github.com/stablyai/orca/issues/47103), "[Bug]: Antigravity Chat still drops post-background-command replies and leaves spinner stuck "Working" on agy 1.5.9 (Orca 1.4.269, after #44578)" remains open. The Antigravity worker succeeded in Chat mode in the smoke test. `worker-start` follows the Chat | CLI setting and has no `--surface` flag.
+Orca issue [#47103](https://github.com/stablyai/orca/issues/47103), about Antigravity Chat dropping replies after background commands, was closed as completed on 2026-12-01. The fix is in PR 53245, which also warns users on `agy` older than 1.5.15 to update. The Antigravity worker succeeded in Chat mode in the smoke test. `worker-start` follows the Chat | CLI setting and has no `--surface` flag.
 
 ## Not yet tested
 
-The smoke test proved an `agy` worker and a Codex worker started with `--spec-file`, each sent `worker_done` with outcome `succeeded`, and the PM woke on its own. Orca's records show that on 2026-12-25 workers ran on the Hard worker and Easy worker rows and the Easy worker fallback. When Codex and Antigravity workers hit a usage limit, Orca sent an `escalation` with `failureKind` `usageLimitReached` and no `stopReason`. For two Codex workers, the PM stopped the worker and a cross-agent `worker-start --retry-of` on Antigravity completed the Task. Four Antigravity workers left alone at their limit finished after the reset.
+The smoke test proved an `agy` worker and a Codex worker started with `--spec-file`, each sent `worker_done` with outcome `succeeded`, and the PM woke on its own. Orca's records show that on 2026-12-25 workers ran on the first Hard worker candidate and both Easy worker candidates. When Codex and Antigravity workers hit a usage limit, Orca sent an `escalation` with `failureKind` `usageLimitReached` and no `stopReason`. For two Codex workers, the PM stopped the worker and a cross-agent `worker-start --retry-of` on Antigravity completed the Task. Four Antigravity workers left alone at their limit finished after the reset.
 
 This list records what has not run against a live Orca and is not a task list.
 
 - The user reports that the earlier one-role batch rule worked for parallel investigators but failed for other workers. We have not tested the new rule for all running workers against a live Orca.
-- We have not tested whether Orca accepts the model ids when starting a live worker on the Investigator, Image generator, and Hard worker fallbacks. The Hard worker fallback is the first Claude model id on an Antigravity worker. `orca agent models --agent antigravity` lists that model with a medium effort.
-- We have not tested recovery reads after compaction. These include `inbox` with `--terminal run:<run_id>`, `--limit`, and `--full`, and `task-list` with `--status` and `--full`. We do not know whether the full inbox read prints the report path.
+- We have not tested whether Orca accepts the model ids when starting a live worker on the Investigator fallback and on the second and third Hard worker candidates. The second is the first Claude model id on an Antigravity worker. `orca agent models --agent antigravity` lists that model with a medium effort.
+- We have not tested recovery reads after compaction. These include `inbox` with `--terminal run:<run_id>`, `--limit`, and `--full`, and `task-list` with `--status` and `--full`. We do not know whether the full inbox read prints the report path. We read models with `worker-list` and `worker-show` only for finished workers, not running ones.
 - We have not tested image generation by a supervised Codex worker.
 - We have not tested worker sessions showing on the phone.
 - We have not tested whether the image generator's model in `models.md` can call the Codex image tool.
-- We have not tested a fallback retry with `worker-start --retry-of` on an attempt whose worker reported `failed`. The guide implies Orca accepts it, since a `failed` report fails the Task and `--retry-of` takes a failed Task.
+- We have not tested a retry on another model with `worker-start --retry-of` on an attempt whose worker reported `failed`. The guide implies Orca accepts it, since a `failed` report fails the Task and `--retry-of` takes a failed Task.
 - We have not tested the quota check before a wave in a live Run. The command itself ran and printed the limits that were reached.
-- We have not tested whether a role returns to its main model after its quota resets.
-- We have not tested sharing a large wave between the Hard worker row and its fallback, or moving a Task from the fallback to the main model when the fallback hits its limit.
-- We have not tested a fallback retry after an `escalation` with `stopReason` `exited`.
+- We have not tested whether a role returns to its first model after its quota resets.
+- We have not tested the candidate lists: the limit of two workers per candidate, a Task that waits for a candidate, or a Task that moves off the second or third candidate at a limit. Orca's records show that a confirmed `worker-stop` does not count toward its circuit breaker (`failure_count` stays 0). Three failed starts or exits in one `--retry-of` chain do break it.
+- We have not tested a retry on another model after an `escalation` with `stopReason` `exited`.
 - We have not tested how the PM handles dependents of a replaced failed Task. This includes creating them again with the new Task's id in `--deps`, and cancelling the old ones with `task-update --status failed --result cancelled`.
 - We have not tested whether a Claude worker runs without permission prompts under the full-access setting, including writing its report under `$TMPDIR`.
 - We have not tested starting a PM session from the phone.

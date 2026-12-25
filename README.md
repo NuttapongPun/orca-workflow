@@ -74,29 +74,13 @@ Start the PM on the desktop first. Starting it from the phone is still untested.
 **If the PM stops**
 
 - If you see "blocked on runtime binding", make sure you started the PM as a Claude chat inside Orca.
-- If you see "blocked on model availability", a needed quota is used up or a model failed. Wait for the reset time the PM reports, or change the role's row in `orca-pm/models.md`.
+- If you see "blocked on model availability", a needed quota is used up or a model failed. Wait for the reset time the PM reports, or change the role's model in `orca-pm/models.md`.
 
 ## Change a model
 
 1. Read the selection rule and figures in [Model decisions](docs/model-decisions.md).
-2. Edit the role's row in `orca-pm/models.md`, then update its reason in `docs/model-decisions.md`. The PM reads `orca-pm/models.md` before each dispatch.
+2. Edit the role's row in `orca-pm/models.md`, then update its reason in `docs/model-decisions.md`. Easy and hard workers each have a candidate list, tried from top to bottom, so you can add, remove, or reorder its rows. If a new model uses a quota the file does not list, add it under "Which quota a model uses". The PM reads `orca-pm/models.md` before each dispatch.
 3. For the PM itself, choose the model and effort when you start the chat. The PM row only records what to pick.
-
-## Status
-
-In the smoke test, an `agy` worker and a Codex worker both started and reported success. The PM woke on its own. Many paths still need live tests in Orca. See [Not yet tested](AGENTS.md#not-yet-tested).
-
-## Known limits and risks
-
-- **Read-only roles.** The investigator and reviewer have full access. Only their instructions keep them from writing files. A prompt injection can override those instructions.
-- **Web access.** The investigator may browse the web. A page can try to inject instructions.
-- **Reports.** Each worker writes its report to a run directory under `$TMPDIR`, outside the project. A worker without write access there cannot send a report file.
-- **Missing replies.** Antigravity in Chat mode can drop replies after background commands. Orca issue [#47103](https://github.com/stablyai/orca/issues/47103) remains open. If replies disappear, set Antigravity's Chat | CLI choice in Orca to CLI. Workers will start on the `terminal` surface.
-- **Account suspension.** The investigator and the easy and hard worker fallbacks run `agy` under Orca. The `generate-image` skill gives this warning.
-
-  > "Do not run `agy` (the Google Antigravity CLI) even if it is installed, because Google does not support other coding agents wrapping `agy` on consumer plans, and doing so can get the account suspended."
-
-  Orca running `agy` may count as wrapping under this rule.
 
 ## Credits
 

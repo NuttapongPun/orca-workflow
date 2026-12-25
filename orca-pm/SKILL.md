@@ -22,7 +22,7 @@ The roles:
 | Reviewer | hard | `roles/reviewer.md` | read-only review and QA of all non-trivial work, easy-tier and hard-tier |
 | Image generator | none | `roles/image-generator.md` | image assets: icons, logos, illustrations, banners, ads |
 
-Each role's agent, model, and effort live in `models.md`, one row per role. Paths in this skill are relative to the skill's base directory, which Claude Code shows when it loads the skill.
+Each role's agent, model, and effort live in `models.md`. Paths in this skill are relative to the skill's base directory, which Claude Code shows when it loads the skill.
 
 **Mandatory delegation gate:** do not proceed with a task until it has a worker you can start. If Orca does not offer the role's agent, or `worker-start` fails after a materially improved retry, stop and report **blocked on worker availability**. Never fall back to doing the work yourself or with a subagent.
 
@@ -41,7 +41,7 @@ Do these steps in order before anything else. If one fails, stop and report **bl
 
    Run `orca orchestration run-current --json`. It must report `ok: true`. A `runId` of `null` is fine because no Run exists yet. The error code `no_active_sender_terminal` means the session has no Orca identity. If you get that error, tell the commander to open Orca, pick the project, start a Claude chat session there, and type `/orca-pm` again.
 3. Check that the project is a git repository with at least one commit: `git rev-parse --verify HEAD`.
-4. Read `models.md`. Run `orca agent installed --json` and confirm it lists every agent id the table needs, fallback cells included. Before assigning a role, confirm its row names an agent Orca offers in this session. Do not assume an agent is there because it was there in another session. If an agent is missing, stop and report **blocked on worker availability** without substituting another agent or model.
+4. Read `models.md`. Run `orca agent installed --json` and confirm it lists every agent id its tables need, fallback cells included. Before assigning a role, confirm Orca offers its agents in this session. Do not assume an agent is there because it was there in another session. If an agent is missing, stop and report **blocked on worker availability** without substituting another agent or model.
 5. Make a run directory and its three folders, and note the absolute path it prints:
 
    ```sh
@@ -50,7 +50,7 @@ Do these steps in order before anything else. If one fails, stop and report **bl
 
    Write every brief and spec there with your file tool, never in the project and never with a heredoc. Workers write their reports to `reports/`.
 
-This binding is the Orca guide, `models.md`, and the run directory's path. When any of them is no longer in your context, for example after compaction, restore all three before the next dispatch: run `orca skills get orchestration` again, re-read `models.md`, and recover the Run and the run directory. Run `orca orchestration run-current --json` to get the Run id, then read rows first without `--full`: `orca orchestration task-list --environment local` shows every Task's id, status, and title, and `orca orchestration inbox --terminal run:<run_id> --limit 50` shows coordinator mail rows (each row previews the body in 200 characters and keeps only payload ids). Use `--full` only on the narrowest read that still gives the run directory's path: if a `worker_done` row appears in the inbox, run `orca orchestration inbox --terminal run:<run_id> --limit <n> --full` with the smallest `--limit` that includes one, so its `reportPath` gives `<run-dir>/reports/`; if no `worker_done` exists yet, run `orca orchestration task-list --environment local --status <status> --full` (or `--ready --full`) on the smallest non-empty group from the row listing, because each spec names a report path under `<run-dir>/reports/`. When the context was lost before the first `task-create`, no Task or message names the run directory yet, so make a new one with step 5.
+This binding is the Orca guide, `models.md`, and the run directory's path. When any of them is no longer in your context, for example after compaction, restore all three before the next dispatch: run `orca skills get orchestration` again, re-read `models.md`, and recover the Run and the run directory. Run `orca orchestration run-current --json` to get the Run id, then read rows first without `--full`: `orca orchestration task-list --environment local` shows every Task's id, status, and title, and `orca orchestration inbox --terminal run:<run_id> --limit 50` shows coordinator mail rows (each row previews the body in 200 characters and keeps only payload ids). Use `--full` only on the narrowest read that still gives the run directory's path: if a `worker_done` row appears in the inbox, run `orca orchestration inbox --terminal run:<run_id> --limit <n> --full` with the smallest `--limit` that includes one, so its `reportPath` gives `<run-dir>/reports/`; if no `worker_done` exists yet, run `orca orchestration task-list --environment local --status <status> --full` (or `--ready --full`) on the smallest non-empty group from the row listing, because each spec names a report path under `<run-dir>/reports/`. To count running workers again, list them with `orca orchestration worker-list --environment local --run <run_id>`, and read each running one's model from `settings.configured.model` in `orca orchestration worker-show --environment local --dispatch <dispatch_id>`. If the field is missing, follow `followUpOf` from Dispatch to Dispatch until one has it. For an `agy` model, Orca shows the effort apart from the name. When the context was lost before the first `task-create`, no Task or message names the run directory yet, so make a new one with step 5.
 
 ## 1. Establish the contract
 
@@ -89,7 +89,12 @@ Choose the role task by task:
 
 Record a one-sentence rationale for each routing decision.
 
-**Model rule:** read `models.md` before every dispatch, and pass the role's agent, model, and effort (where the row gives one) on every `worker-start`, retries included. Never leave a worker on its agent's default model, and never name a model that `models.md` does not list. Use a row's fallback only under the condition its cell names or the large wave rule below; a fallback cell may name an agent before the model, and otherwise uses the row's agent. The condition can show up as a start that fails, a worker that reports `failed`, or a worker that exits without reporting (`escalation` with `stopReason` `exited`), when the start error, report, or worker output names the stated error, such as a usage or rate limit or the image generator's tool error. An `escalation` with `failureKind` `usageLimitReached` and no `stopReason` is a usage limit failure too. Read `recovery.md` before retrying, including when the fallback hits its own usage limit. A fallback cell of "none" means the role has no fallback. If a row has no fallback and its model fails or is out of quota, stop and report **blocked on model availability**. Stop with the same message if neither the main model nor the fallback can run the Task. When a quota ran out, give its reset time. A worker that hits its usage limit while running does not end the run this way: `recovery.md` says whether its Task moves to another model or waits for the reset. Name in the final report each Task that ran on a fallback.
+**Model rule:** read `models.md` before every dispatch, and pass the agent, model, and effort (where the row gives one) on every `worker-start`, retries included. Never leave a worker on its agent's default model, and never name a model that `models.md` does not list.
+
+- **Role with one row:** use the row's fallback only under the condition its cell names. A fallback cell of "none" means the role has no fallback. If neither the main model nor a fallback can run the Task, stop and report **blocked on model availability**.
+- **Role with a candidate list:** for each Task, take the first candidate that has quota left and fewer than two workers of this Run running on it. A worker counts from its start, and again from the start of a fix round, until it reports, exits, or is stopped. When no candidate qualifies, the Task waits, and you go through the list again on every wake. When no worker is left to wake you, not even one paused at its usage limit, stop and report **blocked on model availability**.
+
+A fallback condition or a usage limit can show up as a start that fails, a worker that reports `failed`, or a worker that exits without reporting (`escalation` with `stopReason` `exited`), when the start error, report, or worker output names it. An `escalation` with `failureKind` `usageLimitReached` and no `stopReason` is a usage limit too. Read `recovery.md` before retrying. A worker paused at its usage limit does not end the run: `recovery.md` says whether its Task moves to another model or waits for the reset. When you stop because a quota ran out, give the earliest reset time. Name in the final report each Task that did not run on its role's first model.
 
 **Quota check:** before you start each wave, list the quotas that have reached their 5-hour or weekly limit. Never print the unfiltered output, which holds an email address and account ids:
 
@@ -100,9 +105,7 @@ orca account list --json | jq -c '.result.rateLimits
   | {quota: (.group // .provider), windowMinutes, resetsAt: (.resetsAt / 1000 | strflocaltime("%F %H:%M"))}'
 ```
 
-`models.md` says which quota each model uses. When the check lists the main model's quota and the row's fallback condition is that limit, start the role on its fallback. Each check decides only its own wave, so the role returns to its main model once the quota resets. When the command fails or prints nothing, start on the main model and rely on the failure signs in the Model rule. A fix round still goes to the worker that did the Task (section 8).
-
-**Large waves:** when three or more hard worker Tasks are ready together, start the first two on the main model and the rest on the fallback, even with quota left on the main model. When the quota check lists one of the two quotas, start them all on the other model.
+`models.md` says which quota each model uses. A limit you saw in a failure also counts as used up until its reset, because the command's numbers can be old. When the command fails or prints nothing, only those limits count. When a row's main model is out of quota and the fallback condition is that limit, start the role on its fallback. Each check decides only its own wave, so a role returns to its first model once the quota resets. A fix round still goes to the worker that did the Task (section 8), even when two others run on its model.
 
 ## 5. Build dependency waves
 
@@ -127,7 +130,7 @@ Before dispatching the first wave that writes anything, check the plan against t
 - the plan is complex: two or more hard-tier implementation tasks, not counting review, or one hard-tier implementation task whose wrong result is expensive to detect or undo
 - the commander asked for a plan, for example with "plan first"
 
-If none hold, proceed. If any hold, stop and report **blocked on you: approve the plan**. The report lists the tasks, the role, agent, and rationale for each, the waves, the assumptions, and which condition triggered the gate. Resume only on the commander's explicit go: a reply that approves the plan, such as "go" or "approved". Answers to your questions, amendments, and discussion are not a go. Apply them, re-report the plan with the same **blocked on you: approve the plan** line, and wait. Approval covers this plan; gate again if discovery changes the scope so a condition newly holds. Read-only investigator waves may run before the gate.
+If none hold, proceed. If any hold, stop and report **blocked on you: approve the plan**. The report lists the tasks, the role, agent, and rationale for each (for a role with a candidate list, its first candidate, because you choose the agent at the start), the waves, the assumptions, and which condition triggered the gate. Resume only on the commander's explicit go: a reply that approves the plan, such as "go" or "approved". Answers to your questions, amendments, and discussion are not a go. Apply them, re-report the plan with the same **blocked on you: approve the plan** line, and wait. Approval covers this plan; gate again if discovery changes the scope so a condition newly holds. Read-only investigator waves may run before the gate.
 
 If a batch is open and the approval request does not answer a message from the commander, include the plan report and approval request in the batch's closing message under section 8. Approval happens in this chat, from the desktop or the phone. Do not use Orca decision gates (`orca orchestration gate-create`) for it.
 
@@ -173,7 +176,7 @@ Create a Task once you can write its full brief, with `--deps` naming every Task
 orca orchestration task-create --environment local --spec-file "<run-dir>/specs/<task>.md" --task-title "<short title>" --deps '["<task_id>"]'
 ```
 
-**Start workers.** Start a Task as soon as every Task in its `--deps` has finished and you have judged that Task's evidence good enough to build on. A wave is a planning unit, not a barrier. On every wake, `orca orchestration task-list --environment local --ready` shows the Tasks Orca considers ready; run the quota check in section 4, then start those that meet this rule:
+**Start workers.** Start a Task as soon as every Task in its `--deps` has finished and you have judged that Task's evidence good enough to build on. A wave is a planning unit, not a barrier. On every wake, `orca orchestration task-list --environment local --ready` shows the Tasks Orca considers ready; run the quota check in section 4, then start those that meet this rule and have a model under the Model rule:
 
 ```sh
 orca orchestration worker-start --environment local --task <task_id> --worktree current --agent <agent> --model <model> --effort <effort>
@@ -181,7 +184,7 @@ orca orchestration worker-start --environment local --task <task_id> --worktree 
 
 - Take `--agent`, `--model`, and `--effort` from `models.md`, as its "How a row becomes flags" section says. Leave out `--effort` where the row says so.
 - Start the reviewer in the worktree the implementers wrote in, so it sees their uncommitted changes: `--worktree current` when they ran in your workspace, or `--worktree path:<absolute path>` when they ran in a separate one.
-- Start every Task that is ready at the same time at once, up to about 4 from one shell command. Load the guide's `references/parallel-start.md` for the command form, and start the rest as that group returns.
+- Start all of these Tasks at once, up to about 4 from one shell command. Load the guide's `references/parallel-start.md` for the command form, and start the rest as that group returns.
 - Read every receipt. If a start fails, do not rerun it: read `recovery.md` before acting.
 - Never hand new work to an existing worker with `worker-start --terminal`. That start cannot take `--model` or `--effort`.
 - Leave out `--keep-open` unless the commander wants to keep using that worker's chat.
@@ -206,7 +209,7 @@ A batch covers all workers running at the same time in the Run, across roles. A 
 - A `question` from a worker: answer it with `orca orchestration reply --id <message_id> --body-file <file>` when the answer follows from the contract, the plan, or the commander's instructions. Before the plan gate passes, ask the commander anything else. After it passes, take the safe, reversible choice, reply with it, and list it in the report; a step only the commander can take ends the run as **blocked on you**.
 - An `escalation`: follow the guide's "When Orca wakes you" rules. When it reports a permission prompt, never approve it. Tell the commander in one line which worker waits and on what, so they can answer it in Orca on the desktop or phone. Deny a prompt that falls outside the brief's scope, such as a read-only role asking to write, with `orca orchestration deny --dispatch <dispatch_id> --prompt <approval_id> --reason "<why>"`.
 
-**Adapt from evidence.** Reassign when a different role is clearly better suited, narrow or expand a brief when discovery changes the real boundary, re-run the plan gate when a boundary change makes a gate condition newly hold, stop duplicate work once one branch resolves the uncertainty, and retry with the failure evidence and a materially improved brief, or with the row's fallback, never the same request. To give a worker an improved brief, send it to the same worker, which keeps its context:
+**Adapt from evidence.** Reassign when a different role is clearly better suited, narrow or expand a brief when discovery changes the real boundary, re-run the plan gate when a boundary change makes a gate condition newly hold, stop duplicate work once one branch resolves the uncertainty, and retry with the failure evidence and a materially improved brief, or on another model as `recovery.md` allows, never the same request. To give a worker an improved brief, send it to the same worker, which keeps its context:
 
 ```sh
 orca orchestration send --to dispatch:<dispatch_id> --subject "<topic>" --body-file "<run-dir>/briefs/<task>-r2.md"
